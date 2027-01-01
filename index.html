@@ -1,1636 +1,1164 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import {
-  LayoutDashboard,
-  Calendar,
-  Database,
-  RefreshCw,
-  BarChart3,
-  Briefcase,
-  CheckCircle2,
-  Circle,
-  Clock,
-  Flame,
-  AlertTriangle,
-  Plus,
-  Search,
-  ExternalLink,
-  Trash2,
-  Edit3,
-  ChevronLeft,
-  ChevronRight,
-  Play,
-  BookOpen,
-  Code2,
-  X,
-  Timer,
-  RotateCcw,
-  Sparkles,
-  Check,
-  Target
-} from 'lucide-react';
-
-// ============================================================
-// CONSTANTS & REAL RISING BRAIN PLAYLIST / VIDEO LINKS
-// ============================================================
-const START_DATE = new Date('2027-01-01T00:00:00');
-const END_DATE = new Date('2027-03-01T00:00:00');
-const TOTAL_DAYS = 60;
-const STORAGE_KEY = 'dsa_mastery_60_v1';
-
-const RISING_BRAIN_LINKS = {
-  arraysPlaylist: { title: 'Arrays | DSA (Playlist)', url: 'https://www.youtube.com/playlist?list=PLvNVexrplJJy-eQ3PNGlfRN2IvC9VE_Zz' },
-  patternsPlaylist: { title: 'DSA Patterns (Playlist)', url: 'https://www.youtube.com/playlist?list=PLvNVexrplJJzz-nQbpnAOMNcGurwlM3kE' },
-  prefixPlaylist: { title: 'Prefix Sum (Playlist)', url: 'https://www.youtube.com/playlist?list=PLvNVexrplJJzc0FYDK1M7feNLJVSCV-cL' },
-  stringPlaylist: { title: 'String (Playlist)', url: 'https://www.youtube.com/playlist?list=PLvNVexrplJJzvaL8AbuI73DRzVnUmyD98' },
-  linkedListPlaylist: { title: 'Linked List Patterns | Interview Focused', url: 'https://www.youtube.com/playlist?list=PLvNVexrplJJyHz9pLNJG4I-PrDqIV5gI_' },
-  timeComplexity: { title: 'Master Time and Space Complexity in One Video', url: 'https://www.youtube.com/watch?v=pgdRFrYya-8' },
-  arrayPatterns: { title: 'Array Patterns | All 4 Must-Know Patterns', url: 'https://www.youtube.com/watch?v=Kte9TGwV8A0' },
-  stringPatterns: { title: 'String Patterns | Two Pointers & Sliding Window', url: 'https://www.youtube.com/watch?v=Qe8eox4_5vc' },
-  slidingWindow: { title: 'Sliding Window Patterns | DSA', url: 'https://www.youtube.com/watch?v=rW67Ih06Oao' },
-  twoPointers: { title: 'Two Pointers | Brute Force to Optimised', url: 'https://www.youtube.com/watch?v=o_fANlVBKuU' },
-  binarySearch: { title: 'Binary Search One Shot | All Important Patterns', url: 'https://www.youtube.com/watch?v=oRTUXn75vZg' },
-  treePatterns: { title: 'Tree Patterns | DFS, BFS & Traversal', url: 'https://www.youtube.com/watch?v=iVNIfu_HNPY' },
-  diameterTree: { title: 'Diameter of a Binary Tree | BFS & DFS (Python)', url: 'https://www.youtube.com/watch?v=Gu2qwHI54jI' },
-  graphIntro: { title: 'Introduction to Graph | Python, Java & C++', url: 'https://www.youtube.com/watch?v=KrHItG6jVaE' },
-  dpPatterns: { title: 'Patterns of Dynamic Programming | Master DP', url: 'https://www.youtube.com/watch?v=FVPUVI3xk_I' },
-  houseRobber: { title: 'House Robber | Recursion to Space Optimized DP', url: 'https://www.youtube.com/watch?v=idWdpkTrhAQ' },
-};
-
-// Helper to format date offset from START_DATE
-const getDateForDay = (dayNum) => {
-  const d = new Date(START_DATE);
-  d.setDate(START_DATE.getDate() + (dayNum - 1));
-  return d;
-};
-
-const formatDateShort = (date) =>
-  date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
-
-const formatISODate = (date) => date.toISOString().split('T')[0];
-
-// ============================================================
-// COMPLETE 60-DAY CURRICULUM GENERATOR (180 REAL PROBLEMS)
-// ============================================================
-const STAGES = [
-  { range: [1, 7], name: 'Arrays & Time Complexity', short: 'Arrays', color: 'emerald' },
-  { range: [8, 14], name: 'Strings, Hashing & Two Pointers', short: 'Strings/Hash', color: 'sky' },
-  { range: [15, 21], name: 'Sliding Window, Prefix Sums & Sorting', short: 'Window/Sort', color: 'indigo' },
-  { range: [22, 28], name: 'Binary Search, Recursion & Backtracking', short: 'BS/Recursion', color: 'violet' },
-  { range: [29, 35], name: 'Linked Lists, Stacks & Queues', short: 'LL/Stack/Q', color: 'amber' },
-  { range: [36, 42], name: 'Trees, BST & Heaps', short: 'Trees/Heaps', color: 'rose' },
-  { range: [43, 49], name: 'Greedy Algorithms & Graphs', short: 'Greedy/Graph', color: 'cyan' },
-  { range: [50, 56], name: 'DP, Bit Manipulation & Misc', short: 'DP/Bits', color: 'fuchsia' },
-  { range: [57, 60], name: 'Full Revision, Mocks & Assessments', short: 'Mocks', color: 'lime' },
-];
-
-const RAW_DAYS = [
-  // Stage 1: Days 1-7 Arrays & Time Complexity
-  { topic: 'Time & Space Complexity Foundations', lecture: RISING_BRAIN_LINKS.timeComplexity, concepts: 'Big-O, Big-Omega, best/worst case, Python list operation complexities', problems: [['Two Sum', 'Easy'], ['Contains Duplicate', 'Easy'], ['Valid Anagram', 'Easy']] },
-  { topic: 'Array Traversal & In-Place Ops', lecture: RISING_BRAIN_LINKS.arraysPlaylist, concepts: 'Array indexing, single-pass tracking, running min/max, Python slicing cost', problems: [['Best Time to Buy and Sell Stock', 'Easy'], ['Running Sum of 1d Array', 'Easy'], ['Concatenation of Array', 'Easy']] },
-  { topic: 'Array Patterns: Frequency & Voting', lecture: RISING_BRAIN_LINKS.arrayPatterns, concepts: 'Boyer-Moore Majority Vote, hash counting vs sorting, O(1) space tricks', problems: [['Majority Element', 'Easy'], ['Find All Numbers Disappeared in an Array', 'Easy'], ['Single Number', 'Easy']] },
-  { topic: 'Array Manipulation & Rotations', lecture: RISING_BRAIN_LINKS.arraysPlaylist, concepts: 'Reversal algorithm, shifting elements in-place, cyclic indexing', problems: [['Move Zeroes', 'Easy'], ['Rotate Array', 'Medium'], ['Remove Duplicates from Sorted Array', 'Easy']] },
-  { topic: 'Subarrays & Kadane’s Algorithm', lecture: RISING_BRAIN_LINKS.arrayPatterns, concepts: 'Contiguous subarrays, Kadane’s algorithm, handling all-negative arrays', problems: [['Maximum Subarray', 'Medium'], ['Maximum Product Subarray', 'Medium'], ['Longest Continuous Increasing Subsequence', 'Easy']] },
-  { topic: 'Dutch National Flag & Rearrangement', lecture: RISING_BRAIN_LINKS.arrayPatterns, concepts: '3-way partitioning, swapping invariants, next permutation logic', problems: [['Sort Colors', 'Medium'], ['Next Permutation', 'Medium'], ['Array Partition', 'Easy']] },
-  { topic: 'Matrix Basics & Stage 1 Consolidation', lecture: RISING_BRAIN_LINKS.arraysPlaylist, concepts: '2D list traversal, transpose, boundary pointers, spiral order', problems: [['Spiral Matrix', 'Medium'], ['Rotate Image', 'Medium'], ['Set Matrix Zeroes', 'Medium']] },
-
-  // Stage 2: Days 8-14 Strings, Hashing & Two Pointers
-  { topic: 'Strings Fundamentals in Python 3.13', lecture: RISING_BRAIN_LINKS.stringPlaylist, concepts: 'Immutability, list join optimization, ASCII/ord(), char frequency arrays', problems: [['Valid Palindrome', 'Easy'], ['Reverse String', 'Easy'], ['Longest Common Prefix', 'Easy']] },
-  { topic: 'String Patterns & Parsing', lecture: RISING_BRAIN_LINKS.stringPatterns, concepts: 'String tokenization, edge cases with spaces/signs, palindrome expansion', problems: [['Longest Palindromic Substring', 'Medium'], ['Reverse Words in a String', 'Medium'], ['String to Integer (atoi)', 'Medium']] },
-  { topic: 'Hashing: Dicts, Sets & Counter', lecture: RISING_BRAIN_LINKS.patternsPlaylist, concepts: 'collections.Counter, defaultdict, tuple keys for grouping, O(1) lookups', problems: [['Group Anagrams', 'Medium'], ['Isomorphic Strings', 'Easy'], ['Word Pattern', 'Easy']] },
-  { topic: 'Hashing for Sequences & Duplicates', lecture: RISING_BRAIN_LINKS.patternsPlaylist, concepts: 'HashSet sequence starts, tracking indices, space-time tradeoffs', problems: [['Longest Consecutive Sequence', 'Medium'], ['Top K Frequent Elements', 'Medium'], ['First Unique Character in a String', 'Easy']] },
-  { topic: 'Two Pointers: Opposite Ends', lecture: RISING_BRAIN_LINKS.twoPointers, concepts: 'Sorted input advantage, shrinking window mathematically, greedy pointer move', problems: [['Two Sum II - Input Array Is Sorted', 'Medium'], ['Container With Most Water', 'Medium'], ['Squares of a Sorted Array', 'Easy']] },
-  { topic: 'Two Pointers: k-Sum Problems', lecture: RISING_BRAIN_LINKS.twoPointers, concepts: 'Sorting + duplicate skipping, reducing 3Sum/4Sum to Two Sum II', problems: [['3Sum', 'Medium'], ['3Sum Closest', 'Medium'], ['4Sum', 'Medium']] },
-  { topic: 'Two Pointers: Fast/Slow & Trapping Rain', lecture: RISING_BRAIN_LINKS.stringPatterns, concepts: 'Left/right max arrays vs O(1) two-pointer trapping, read/write pointers', problems: [['Trapping Rain Water', 'Hard'], ['Valid Palindrome II', 'Easy'], ['Backspace String Compare', 'Easy']] },
-
-  // Stage 3: Days 15-21 Sliding Window, Prefix Sums & Sorting
-  { topic: 'Fixed-Size Sliding Window', lecture: RISING_BRAIN_LINKS.slidingWindow, concepts: 'Window sum update, dequeue/max tracking, exact k-length subarrays', problems: [['Maximum Average Subarray I', 'Easy'], ['Find All Anagrams in a String', 'Medium'], ['Permutation in String', 'Medium']] },
-  { topic: 'Variable-Size Sliding Window', lecture: RISING_BRAIN_LINKS.slidingWindow, concepts: 'Expand right, shrink left while invalid, tracking best answer length', problems: [['Longest Substring Without Repeating Characters', 'Medium'], ['Minimum Size Subarray Sum', 'Medium'], ['Max Consecutive Ones III', 'Medium']] },
-  { topic: 'Advanced Sliding Window Patterns', lecture: RISING_BRAIN_LINKS.slidingWindow, concepts: 'Character frequency matching, have/need counters, hard window invariants', problems: [['Longest Repeating Character Replacement', 'Medium'], ['Minimum Window Substring', 'Hard'], ['Fruit Into Baskets', 'Medium']] },
-  { topic: 'Prefix Sums: Range Queries', lecture: RISING_BRAIN_LINKS.prefixPlaylist, concepts: 'Cumulative sum array, O(1) range query, product except self without division', problems: [['Range Sum Query - Immutable', 'Easy'], ['Product of Array Except Self', 'Medium'], ['Find Pivot Index', 'Easy']] },
-  { topic: 'Prefix Sum + HashMap Pattern', lecture: RISING_BRAIN_LINKS.prefixPlaylist, concepts: 'Counting subarrays equal to k, modulo prefix sums for divisibility', problems: [['Subarray Sum Equals K', 'Medium'], ['Continuous Subarray Sum', 'Medium'], ['Subarray Sums Divisible by K', 'Medium']] },
-  { topic: 'Sorting Algorithms & Intervals', lecture: RISING_BRAIN_LINKS.patternsPlaylist, concepts: 'Timsort in Python, merge sort intuition, sorting by start/end time', problems: [['Merge Intervals', 'Medium'], ['Insert Interval', 'Medium'], ['Non-overlapping Intervals', 'Medium']] },
-  { topic: 'Custom Sorting & Stage 3 Review', lecture: RISING_BRAIN_LINKS.arrayPatterns, concepts: 'Python key=lambda sorting, cmp_to_key, merging sorted arrays in-place', problems: [['Largest Number', 'Medium'], ['Merge Sorted Array', 'Easy'], ['Meeting Rooms II', 'Medium']] },
-
-  // Stage 4: Days 22-28 Binary Search, Recursion & Backtracking
-  { topic: 'Binary Search Fundamentals', lecture: RISING_BRAIN_LINKS.binarySearch, concepts: 'Loop invariant (l<=r vs l<r), lower/upper bound, bisect module', problems: [['Binary Search', 'Easy'], ['Search Insert Position', 'Easy'], ['First Bad Version', 'Easy']] },
-  { topic: 'Binary Search on Rotated Arrays', lecture: RISING_BRAIN_LINKS.binarySearch, concepts: 'Identifying sorted half, handling pivot elements and peaks', problems: [['Search in Rotated Sorted Array', 'Medium'], ['Find Minimum in Rotated Sorted Array', 'Medium'], ['Find Peak Element', 'Medium']] },
-  { topic: 'Binary Search on Answer Space', lecture: RISING_BRAIN_LINKS.binarySearch, concepts: 'Monotonic feasibility function, minimizing maximum / maximizing minimum', problems: [['Koko Eating Bananas', 'Medium'], ['Capacity To Ship Packages Within D Days', 'Medium'], ['Sqrt(x)', 'Easy']] },
-  { topic: 'Recursion Fundamentals', lecture: RISING_BRAIN_LINKS.patternsPlaylist, concepts: 'Base case, recursive leap of faith, call stack frames, memoization preview', problems: [['Fibonacci Number', 'Easy'], ['Pow(x, n)', 'Medium'], ['Climbing Stairs', 'Easy']] },
-  { topic: 'Backtracking: Subsets & Combinations', lecture: RISING_BRAIN_LINKS.patternsPlaylist, concepts: 'Choose-explore-unchoose template, passing start index, copy path[:]', problems: [['Subsets', 'Medium'], ['Subsets II', 'Medium'], ['Combinations', 'Medium']] },
-  { topic: 'Backtracking: Permutations & Target Sum', lecture: RISING_BRAIN_LINKS.patternsPlaylist, concepts: 'Visited array vs swapping, pruning branches early, duplicate handling', problems: [['Permutations', 'Medium'], ['Combination Sum', 'Medium'], ['Letter Combinations of a Phone Number', 'Medium']] },
-  { topic: 'Backtracking: Grid & Constraints', lecture: RISING_BRAIN_LINKS.patternsPlaylist, concepts: '4-directional DFS backtracking, restoring state, diagonal bitmasks', problems: [['Word Search', 'Medium'], ['Generate Parentheses', 'Medium'], ['N-Queens', 'Hard']] },
-
-  // Stage 5: Days 29-35 Linked Lists, Stacks & Queues
-  { topic: 'Linked List Fundamentals & Reversal', lecture: RISING_BRAIN_LINKS.linkedListPlaylist, concepts: 'Dummy nodes, prev/curr/next pointer reversal, iterative vs recursive', problems: [['Reverse Linked List', 'Easy'], ['Merge Two Sorted Lists', 'Easy'], ['Middle of the Linked List', 'Easy']] },
-  { topic: 'Fast & Slow Pointers (Floyd’s)', lecture: RISING_BRAIN_LINKS.linkedListPlaylist, concepts: 'Cycle detection, finding cycle entry point, nth node from end', problems: [['Linked List Cycle', 'Easy'], ['Linked List Cycle II', 'Medium'], ['Remove Nth Node From End of List', 'Medium']] },
-  { topic: 'Advanced Linked List Manipulation', lecture: RISING_BRAIN_LINKS.linkedListPlaylist, concepts: 'Split-reverse-merge pattern, deep copy with hashmap/interleaving', problems: [['Reorder List', 'Medium'], ['Palindrome Linked List', 'Easy'], ['Copy List with Random Pointer', 'Medium']] },
-  { topic: 'LRU Cache & K-Group Lists', lecture: RISING_BRAIN_LINKS.linkedListPlaylist, concepts: 'Doubly linked list + dict (O(1) get/put), reversing k-groups cleanly', problems: [['LRU Cache', 'Medium'], ['Add Two Numbers', 'Medium'], ['Reverse Nodes in k-Group', 'Hard']] },
-  { topic: 'Stack Fundamentals & Matching', lecture: RISING_BRAIN_LINKS.patternsPlaylist, concepts: 'LIFO using Python list, bracket matching, auxiliary min stack', problems: [['Valid Parentheses', 'Easy'], ['Min Stack', 'Medium'], ['Evaluate Reverse Polish Notation', 'Medium']] },
-  { topic: 'Monotonic Stack Pattern', lecture: RISING_BRAIN_LINKS.patternsPlaylist, concepts: 'Next greater element, maintaining increasing/decreasing stack indices', problems: [['Daily Temperatures', 'Medium'], ['Next Greater Element I', 'Easy'], ['Largest Rectangle in Histogram', 'Hard']] },
-  { topic: 'Queues & Monotonic Deque', lecture: RISING_BRAIN_LINKS.patternsPlaylist, concepts: 'collections.deque for O(1) popleft, sliding window maximum pattern', problems: [['Implement Queue using Stacks', 'Easy'], ['Sliding Window Maximum', 'Hard'], ['Asteroid Collision', 'Medium']] },
-
-  // Stage 6: Days 36-42 Trees, BST & Heaps
-  { topic: 'Binary Tree Traversals (DFS)', lecture: RISING_BRAIN_LINKS.treePatterns, concepts: 'Inorder, preorder, postorder (recursive & iterative), depth calculation', problems: [['Maximum Depth of Binary Tree', 'Easy'], ['Invert Binary Tree', 'Easy'], ['Same Tree', 'Easy']] },
-  { topic: 'Tree Diameter, Paths & Balance', lecture: RISING_BRAIN_LINKS.diameterTree, concepts: 'Bottom-up height return, global answer update, balanced tree check', problems: [['Diameter of Binary Tree', 'Easy'], ['Balanced Binary Tree', 'Easy'], ['Subtree of Another Tree', 'Easy']] },
-  { topic: 'Tree BFS (Level Order) Patterns', lecture: RISING_BRAIN_LINKS.treePatterns, concepts: 'Queue level sizing, zigzag traversal, right side view extraction', problems: [['Binary Tree Level Order Traversal', 'Medium'], ['Binary Tree Right Side View', 'Medium'], ['Binary Tree Zigzag Level Order Traversal', 'Medium']] },
-  { topic: 'Binary Search Trees (BST)', lecture: RISING_BRAIN_LINKS.treePatterns, concepts: 'Inorder sorted property, min/max bound validation, LCA in BST', problems: [['Validate Binary Search Tree', 'Medium'], ['Kth Smallest Element in a BST', 'Medium'], ['Lowest Common Ancestor of a BST', 'Medium']] },
-  { topic: 'Advanced Tree Construction & LCA', lecture: RISING_BRAIN_LINKS.diameterTree, concepts: 'Lowest common ancestor in BT, rebuilding tree from traversals, path sum', problems: [['Lowest Common Ancestor of a Binary Tree', 'Medium'], ['Construct Binary Tree from Preorder and Inorder', 'Medium'], ['Binary Tree Maximum Path Sum', 'Hard']] },
-  { topic: 'Heaps / Priority Queues (heapq)', lecture: RISING_BRAIN_LINKS.patternsPlaylist, concepts: 'Python min-heap heapq, negating values for max-heap, Top-K pattern', problems: [['Kth Largest Element in an Array', 'Medium'], ['Last Stone Weight', 'Easy'], ['K Closest Points to Origin', 'Medium']] },
-  { topic: 'Advanced Heap Patterns', lecture: RISING_BRAIN_LINKS.patternsPlaylist, concepts: 'Two-heap median balancing, merging K sorted lists with min-heap', problems: [['Find Median from Data Stream', 'Hard'], ['Merge k Sorted Lists', 'Hard'], ['Task Scheduler', 'Medium']] },
-
-  // Stage 7: Days 43-49 Greedy Algorithms & Graphs
-  { topic: 'Greedy Fundamentals', lecture: RISING_BRAIN_LINKS.patternsPlaylist, concepts: 'Local optimum -> global optimum, reachability tracking, gas station reset', problems: [['Jump Game', 'Medium'], ['Jump Game II', 'Medium'], ['Gas Station', 'Medium']] },
-  { topic: 'Greedy Scheduling & Strings', lecture: RISING_BRAIN_LINKS.patternsPlaylist, concepts: 'Sorting by deadline/end time, greedy char partitioning, intervals', problems: [['Partition Labels', 'Medium'], ['Hand of Straights', 'Medium'], ['Assign Cookies', 'Easy']] },
-  { topic: 'Graph Fundamentals & Grid DFS/BFS', lecture: RISING_BRAIN_LINKS.graphIntro, concepts: 'Adjacency list, visited set, 4-dir grid traversal, connected components', problems: [['Number of Islands', 'Medium'], ['Max Area of Island', 'Medium'], ['Flood Fill', 'Easy']] },
-  { topic: 'Multi-Source BFS & Cloning', lecture: RISING_BRAIN_LINKS.graphIntro, concepts: 'Simultaneous queue seeding, level-by-level time, graph deep copy', problems: [['Rotting Oranges', 'Medium'], ['Clone Graph', 'Medium'], ['01 Matrix', 'Medium']] },
-  { topic: 'Cycle Detection & Topological Sort', lecture: RISING_BRAIN_LINKS.graphIntro, concepts: 'Kahn’s algorithm (indegree queue), DFS 3-color cycle detection', problems: [['Course Schedule', 'Medium'], ['Course Schedule II', 'Medium'], ['Pacific Atlantic Water Flow', 'Medium']] },
-  { topic: 'Union-Find (Disjoint Set Union)', lecture: RISING_BRAIN_LINKS.graphIntro, concepts: 'Path compression, union by rank, detecting redundant edges', problems: [['Number of Provinces', 'Medium'], ['Redundant Connection', 'Medium'], ['Accounts Merge', 'Medium']] },
-  { topic: 'Shortest Path Algorithms', lecture: RISING_BRAIN_LINKS.graphIntro, concepts: 'Dijkstra with heapq, BFS unweighted shortest path, Bellman-Ford basics', problems: [['Network Delay Time', 'Medium'], ['Cheapest Flights Within K Stops', 'Medium'], ['Word Ladder', 'Hard']] },
-
-  // Stage 8: Days 50-56 DP, Bit Manipulation & Misc
-  { topic: '1D Dynamic Programming', lecture: RISING_BRAIN_LINKS.houseRobber, concepts: 'State definition, recurrence relation, memoization -> tabulation -> O(1)', problems: [['House Robber', 'Medium'], ['House Robber II', 'Medium'], ['Min Cost Climbing Stairs', 'Easy']] },
-  { topic: '1D DP: Unbounded & Decisions', lecture: RISING_BRAIN_LINKS.dpPatterns, concepts: 'Coin change bottom-up, word break prefix DP, decode ways edge cases', problems: [['Coin Change', 'Medium'], ['Word Break', 'Medium'], ['Decode Ways', 'Medium']] },
-  { topic: 'LIS & Subsequence DP', lecture: RISING_BRAIN_LINKS.dpPatterns, concepts: 'O(n^2) DP vs O(n log n) bisect LIS, subset sum partition', problems: [['Longest Increasing Subsequence', 'Medium'], ['Partition Equal Subset Sum', 'Medium'], ['Target Sum', 'Medium']] },
-  { topic: '2D Grid DP', lecture: RISING_BRAIN_LINKS.dpPatterns, concepts: 'Grid path transitions, top-left to bottom-right, rolling 1D row opt', problems: [['Unique Paths', 'Medium'], ['Unique Paths II', 'Medium'], ['Minimum Path Sum', 'Medium']] },
-  { topic: '2D String DP (LCS & Edit Distance)', lecture: RISING_BRAIN_LINKS.dpPatterns, concepts: 'Comparing two strings at (i,j), match vs mismatch transitions', problems: [['Longest Common Subsequence', 'Medium'], ['Edit Distance', 'Hard'], ['Palindromic Substrings', 'Medium']] },
-  { topic: 'Bit Manipulation Mastery', lecture: RISING_BRAIN_LINKS.patternsPlaylist, concepts: 'XOR cancellation, n & (n-1) Brian Kernighan trick, bit shifting', problems: [['Number of 1 Bits', 'Easy'], ['Counting Bits', 'Easy'], ['Missing Number', 'Easy']] },
-  { topic: 'Tries & Remaining Core Topics', lecture: RISING_BRAIN_LINKS.patternsPlaylist, concepts: 'Prefix tree dict implementation, reverse bits, math/bit tricks', problems: [['Implement Trie (Prefix Tree)', 'Medium'], ['Reverse Bits', 'Easy'], ['Sum of Two Integers', 'Medium']] },
-
-  // Stage 9: Days 57-60 Full Revision, Mocks & Assessments
-  { topic: 'High-Frequency Pattern Revision', lecture: RISING_BRAIN_LINKS.patternsPlaylist, concepts: 'Re-solving weak problems blind: Sliding Window, Two Pointers, Prefix Sum', problems: [['Best Time to Buy and Sell Stock II', 'Medium'], ['Find Duplicate Number', 'Medium'], ['Product of Array Except Self', 'Medium']] },
-  { topic: 'Infosys & Service/Product Mock #1', lecture: RISING_BRAIN_LINKS.arrayPatterns, concepts: 'Timed 90-minute coding round: 1 Easy + 2 Medium, Python clean I/O', problems: [['Rotate Array', 'Medium'], ['Merge Intervals', 'Medium'], ['Maximum Subarray', 'Medium']] },
-  { topic: 'Timed Coding Mock #2 (Trees/Graphs/DP)', lecture: RISING_BRAIN_LINKS.dpPatterns, concepts: 'Complexity analysis out loud, edge case dry run, space optimization', problems: [['Number of Islands', 'Medium'], ['Course Schedule', 'Medium'], ['Coin Change', 'Medium']] },
-  { topic: 'Final Day 60 Assessment & Reflection', lecture: RISING_BRAIN_LINKS.timeComplexity, concepts: 'Full curriculum checklist, interview readiness audit, final review', problems: [['LRU Cache', 'Medium'], ['Trapping Rain Water', 'Hard'], ['Longest Substring Without Repeating Characters', 'Medium']] },
-];
-
-const getStageForDay = (dayNum) =>
-  STAGES.find((s) => dayNum >= s.range[0] && dayNum <= s.range[1]) || STAGES[0];
-
-const buildInitialData = () => {
-  const days = RAW_DAYS.map((raw, idx) => {
-    const day = idx + 1;
-    const stage = getStageForDay(day);
-    return {
-      day,
-      date: formatISODate(getDateForDay(day)),
-      stage: stage.name,
-      stageShort: stage.short,
-      topic: raw.topic,
-      lecture: raw.lecture,
-      concepts: raw.concepts,
-      difficultyDist: raw.problems.map((p) => p[1]).join(' / '),
-      revisionTask: day > 1 ? `Revise Day ${Math.max(1, day - 1)} notes & overdue spaced-repetition queue` : 'Set up Python 3.13 environment & Big-O cheat sheet',
-      videoDone: false,
-      notesDone: false,
-      revisionDone: false,
-      dayCompleted: false,
-      studyHours: 0,
-      problemIds: raw.problems.map((_, pIdx) => `p-${day}-${pIdx + 1}`),
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DSA Mastery – 60 Day Challenge</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+        },
+      },
     };
-  });
-
-  const problems = [];
-  RAW_DAYS.forEach((raw, idx) => {
-    const day = idx + 1;
-    const stage = getStageForDay(day);
-    raw.problems.forEach(([title, difficulty], pIdx) => {
-      const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-      problems.push({
-        id: `p-${day}-${pIdx + 1}`,
-        day,
-        title,
-        platform: 'LeetCode',
-        url: `https://leetcode.com/problems/${slug}/`,
-        topic: stage.short,
-        difficulty,
-        solved: false,
-        dateSolved: '',
-        attempts: 0,
-        pythonSolution: `# Python 3.13 solution for ${title}\ndef solve():\n    pass\n`,
-        timeComplexity: 'O(n)',
-        spaceComplexity: 'O(1)',
-        notes: '',
-        revisionStatus: 'Pending', // Pending | Scheduled | Overdue | Mastered | Difficult
-        revisionStage: 0, // 0, 1, 3, 7, 14, 30
-        nextRevisionDate: '',
-      });
-    });
-  });
-
-  return {
-    days,
-    problems,
-    timetable: [
-      { id: 't1', label: 'Learn concepts & watch Rising Brain lecture', minutes: 60 },
-      { id: 't2', label: 'Understand examples & write Python notes', minutes: 45 },
-      { id: 't3', label: 'Solve 3 coding problems (timed)', minutes: 90 },
-      { id: 't4', label: 'Revise previous problems (spaced repetition)', minutes: 30 },
-    ],
-  };
-};
-
-// ============================================================
-// MAIN APP COMPONENT
-// ============================================================
-export default function App() {
-  const [data, setData] = useState(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) return JSON.parse(saved);
-    } catch (e) {
-      console.error('Failed to load saved state', e);
+  </script>
+  <!-- React 18, ReactDOM, Babel Standalone & Lucide Icons -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <style>
+    body {
+      background-color: #0A0A0B;
+      color: #f4f4f5;
+      font-family: 'Inter', sans-serif;
     }
-    return buildInitialData();
-  });
+    /* Custom scrollbar for sleek dark theme */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0A0A0B; }
+    ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
+  </style>
+</head>
+<body class="bg-[#0A0A0B] text-zinc-100 antialiased selection:bg-indigo-500/30">
+  <div id="root"></div>
 
-  const [activeTab, setActiveTab] = useState('dashboard'); // dashboard | calendar | problems | revisions | analytics | placement
-  const [selectedDayNum, setSelectedDayNum] = useState(1);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [filterTopic, setFilterTopic] = useState('All');
-  const [filterDifficulty, setFilterDifficulty] = useState('All');
-  const [calendarStageFilter, setCalendarStageFilter] = useState('All');
-  const [editingProblem, setEditingProblem] = useState(null); // problem object or 'new'
-  const [toast, setToast] = useState(null);
-  const [editingTimetable, setEditingTimetable] = useState(false);
+  <script type="text/babel">
+    const { useState, useEffect, useMemo } = React;
 
-  // Mock Test Timer State (Placement Prep)
-  const [timerSeconds, setTimerSeconds] = useState(90 * 60);
-  const [timerRunning, setTimerRunning] = useState(false);
-
-  // Persist to localStorage
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-    } catch (e) {
-      console.error('Failed to save state', e);
-    }
-  }, [data]);
-
-  // Countdown timer for mock test
-  useEffect(() => {
-    if (!timerRunning) return;
-    const id = setInterval(() => {
-      setTimerSeconds((s) => (s > 0 ? s - 1 : 0));
-    }, 1000);
-    return () => clearInterval(id);
-  }, [timerRunning]);
-
-  const showToast = (msg) => {
-    setToast(msg);
-    setTimeout(() => setToast(null), 2600);
-  };
-
-  // Current "real" challenge day based on system date (clamped 1..60)
-  const todayISO = formatISODate(new Date());
-  const currentChallengeDay = useMemo(() => {
-    const now = new Date();
-    const diffDays = Math.floor((now - START_DATE) / (1000 * 60 * 60 * 24)) + 1;
-    return Math.min(TOTAL_DAYS, Math.max(1, diffDays));
-  }, []);
-
-  const daysRemaining = useMemo(() => {
-    const now = new Date();
-    const diff = Math.ceil((END_DATE - now) / (1000 * 60 * 60 * 24));
-    return Math.max(0, diff);
-  }, []);
-
-  // ============================================================
-  // ACTIONS
-  // ============================================================
-  const toggleDayField = (dayNum, field) => {
-    setData((prev) => ({
-      ...prev,
-      days: prev.days.map((d) =>
-        d.day === dayNum ? { ...d, [field]: !d[field] } : d
-      ),
-    }));
-  };
-
-  const updateDayStudyHours = (dayNum, hours) => {
-    const val = Math.max(0, Math.min(12, parseFloat(hours) || 0));
-    setData((prev) => ({
-      ...prev,
-      days: prev.days.map((d) => (d.day === dayNum ? { ...d, studyHours: val } : d)),
-    }));
-  };
-
-  const toggleProblemSolved = (problemId) => {
-    setData((prev) => {
-      const updatedProblems = prev.problems.map((p) => {
-        if (p.id !== problemId) return p;
-        const nowSolved = !p.solved;
-        const nextRev = new Date();
-        nextRev.setDate(nextRev.getDate() + 1); // Day 1 spaced repetition
-        return {
-          ...p,
-          solved: nowSolved,
-          dateSolved: nowSolved ? todayISO : '',
-          attempts: nowSolved ? Math.max(1, p.attempts + 1) : p.attempts,
-          revisionStatus: nowSolved ? 'Scheduled' : 'Pending',
-          revisionStage: nowSolved ? 1 : 0,
-          nextRevisionDate: nowSolved ? formatISODate(nextRev) : '',
-        };
-      });
-      return { ...prev, problems: updatedProblems };
-    });
-    showToast('Problem status updated & spaced repetition synced');
-  };
-
-  const markRevisionDone = (problemId) => {
-    const intervals = [1, 3, 7, 14, 30];
-    setData((prev) => ({
-      ...prev,
-      problems: prev.problems.map((p) => {
-        if (p.id !== problemId) return p;
-        const idx = intervals.indexOf(p.revisionStage);
-        if (idx === -1 || idx === intervals.length - 1) {
-          return { ...p, revisionStatus: 'Mastered', revisionStage: 30, nextRevisionDate: '' };
+    // Simple Lucide SVG Icon Wrapper for standalone HTML
+    const LucideIcon = ({ name, className = 'w-4 h-4' }) => {
+      useEffect(() => {
+        if (window.lucide) {
+          window.lucide.createIcons();
         }
-        const nextInterval = intervals[idx + 1];
-        const nextDate = new Date();
-        nextDate.setDate(nextDate.getDate() + nextInterval);
-        return {
-          ...p,
-          revisionStatus: 'Scheduled',
-          revisionStage: nextInterval,
-          nextRevisionDate: formatISODate(nextDate),
-        };
-      }),
-    }));
-    showToast('Revision completed! Next interval scheduled.');
-  };
-
-  const markProblemDifficult = (problemId) => {
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    setData((prev) => ({
-      ...prev,
-      problems: prev.problems.map((p) =>
-        p.id === problemId
-          ? {
-              ...p,
-              revisionStatus: 'Difficult',
-              revisionStage: 1,
-              nextRevisionDate: formatISODate(tomorrow),
-              attempts: p.attempts + 1,
-            }
-          : p
-      ),
-    }));
-    showToast('Marked as Difficult — scheduled for tomorrow.');
-  };
-
-  const saveProblem = (prob) => {
-    setData((prev) => {
-      if (editingProblem === 'new') {
-        const newId = `p-custom-${Date.now()}`;
-        return {
-          ...prev,
-          problems: [{ ...prob, id: newId }, ...prev.problems],
-        };
-      }
-      return {
-        ...prev,
-        problems: prev.problems.map((p) => (p.id === prob.id ? prob : p)),
-      };
-    });
-    setEditingProblem(null);
-    showToast('Problem saved successfully');
-  };
-
-  const deleteProblem = (id) => {
-    setData((prev) => ({
-      ...prev,
-      problems: prev.problems.filter((p) => p.id !== id),
-    }));
-    showToast('Problem removed');
-  };
-
-  // ============================================================
-  // DERIVED ANALYTICS
-  // ============================================================
-  const stats = useMemo(() => {
-    const totalProblems = data.problems.length;
-    const solvedProblems = data.problems.filter((p) => p.solved);
-    const solvedCount = solvedProblems.length;
-    const overallPct = totalProblems ? Math.round((solvedCount / totalProblems) * 100) : 0;
-
-    const completedDays = data.days.filter((d) => d.dayCompleted).length;
-    const behindCount = Math.max(0, currentChallengeDay - completedDays - 1);
-
-    // Streak calculation
-    let streak = 0;
-    for (let i = currentChallengeDay - 1; i >= 0; i--) {
-      const d = data.days[i];
-      const dayProbsSolved = data.problems.some((p) => p.day === d.day && p.solved);
-      if (d.dayCompleted || d.videoDone || dayProbsSolved) {
-        streak++;
-      } else if (i < currentChallengeDay - 1) {
-        break;
-      }
-    }
-
-    const diffCounts = { Easy: 0, Medium: 0, Hard: 0 };
-    const diffTotals = { Easy: 0, Medium: 0, Hard: 0 };
-    data.problems.forEach((p) => {
-      diffTotals[p.difficulty] = (diffTotals[p.difficulty] || 0) + 1;
-      if (p.solved) diffCounts[p.difficulty] = (diffCounts[p.difficulty] || 0) + 1;
-    });
-
-    const totalStudyHours = data.days.reduce((sum, d) => sum + (d.studyHours || 0), 0);
-    const targetStudyHours = currentChallengeDay * 3.5;
-
-    const overdueRevisions = data.problems.filter(
-      (p) => p.solved && p.revisionStatus !== 'Mastered' && p.nextRevisionDate && p.nextRevisionDate < todayISO
-    );
-    const dueTodayRevisions = data.problems.filter(
-      (p) => p.solved && p.revisionStatus !== 'Mastered' && p.nextRevisionDate === todayISO
-    );
-    const masteredCount = data.problems.filter((p) => p.revisionStatus === 'Mastered').length;
-
-    const topicProgress = STAGES.map((st) => {
-      const tProbs = data.problems.filter((p) => p.topic === st.short);
-      const tSolved = tProbs.filter((p) => p.solved).length;
-      return {
-        name: st.short,
-        full: st.name,
-        solved: tSolved,
-        total: tProbs.length,
-        pct: tProbs.length ? Math.round((tSolved / tProbs.length) * 100) : 0,
-      };
-    });
-
-    return {
-      totalProblems,
-      solvedCount,
-      remaining: totalProblems - solvedCount,
-      overallPct,
-      completedDays,
-      behindCount,
-      streak,
-      diffCounts,
-      diffTotals,
-      totalStudyHours,
-      targetStudyHours,
-      overdueRevisions,
-      dueTodayRevisions,
-      masteredCount,
-      topicProgress,
+      });
+      return <i data-lucide={name} className={className}></i>;
     };
-  }, [data, currentChallengeDay, todayISO]);
 
-  const selectedDay = data.days.find((d) => d.day === selectedDayNum) || data.days[0];
-  const selectedDayProblems = data.problems.filter((p) => p.day === selectedDay.day);
+    // ============================================================
+    // CONSTANTS & REAL RISING BRAIN PLAYLIST / VIDEO LINKS
+    // ============================================================
+    const START_DATE = new Date('2027-01-01T00:00:00');
+    const END_DATE = new Date('2027-03-01T00:00:00');
+    const TOTAL_DAYS = 60;
+    const STORAGE_KEY = 'dsa_mastery_60_v1';
 
-  const getDayProgress = (d) => {
-    const probs = data.problems.filter((p) => p.day === d.day);
-    const pDone = probs.filter((p) => p.solved).length;
-    const checks = (d.videoDone ? 1 : 0) + (d.notesDone ? 1 : 0) + (d.revisionDone ? 1 : 0);
-    const total = probs.length + 3;
-    const pct = total ? Math.round(((pDone + checks) / total) * 100) : 0;
-    let status = 'Not started';
-    if (d.dayCompleted || pct === 100) status = 'Completed';
-    else if (pct > 0) status = 'In progress';
-    else if (d.day < currentChallengeDay) status = 'Behind schedule';
-    return { pct, status, pDone, pTotal: probs.length };
-  };
+    const RISING_BRAIN_LINKS = {
+      arraysPlaylist: { title: 'Arrays | DSA (Playlist)', url: 'https://www.youtube.com/playlist?list=PLvNVexrplJJy-eQ3PNGlfRN2IvC9VE_Zz' },
+      patternsPlaylist: { title: 'DSA Patterns (Playlist)', url: 'https://www.youtube.com/playlist?list=PLvNVexrplJJzz-nQbpnAOMNcGurwlM3kE' },
+      prefixPlaylist: { title: 'Prefix Sum (Playlist)', url: 'https://www.youtube.com/playlist?list=PLvNVexrplJJzc0FYDK1M7feNLJVSCV-cL' },
+      stringPlaylist: { title: 'String (Playlist)', url: 'https://www.youtube.com/playlist?list=PLvNVexrplJJzvaL8AbuI73DRzVnUmyD98' },
+      linkedListPlaylist: { title: 'Linked List Patterns | Interview Focused', url: 'https://www.youtube.com/playlist?list=PLvNVexrplJJyHz9pLNJG4I-PrDqIV5gI_' },
+      timeComplexity: { title: 'Master Time and Space Complexity in One Video', url: 'https://www.youtube.com/watch?v=pgdRFrYya-8' },
+      arrayPatterns: { title: 'Array Patterns | All 4 Must-Know Patterns', url: 'https://www.youtube.com/watch?v=Kte9TGwV8A0' },
+      stringPatterns: { title: 'String Patterns | Two Pointers & Sliding Window', url: 'https://www.youtube.com/watch?v=Qe8eox4_5vc' },
+      slidingWindow: { title: 'Sliding Window Patterns | DSA', url: 'https://www.youtube.com/watch?v=rW67Ih06Oao' },
+      twoPointers: { title: 'Two Pointers | Brute Force to Optimised', url: 'https://www.youtube.com/watch?v=o_fANlVBKuU' },
+      binarySearch: { title: 'Binary Search One Shot | All Important Patterns', url: 'https://www.youtube.com/watch?v=oRTUXn75vZg' },
+      treePatterns: { title: 'Tree Patterns | DFS, BFS & Traversal', url: 'https://www.youtube.com/watch?v=iVNIfu_HNPY' },
+      diameterTree: { title: 'Diameter of a Binary Tree | BFS & DFS (Python)', url: 'https://www.youtube.com/watch?v=Gu2qwHI54jI' },
+      graphIntro: { title: 'Introduction to Graph | Python, Java & C++', url: 'https://www.youtube.com/watch?v=KrHItG6jVaE' },
+      dpPatterns: { title: 'Patterns of Dynamic Programming | Master DP', url: 'https://www.youtube.com/watch?v=FVPUVI3xk_I' },
+      houseRobber: { title: 'House Robber | Recursion to Space Optimized DP', url: 'https://www.youtube.com/watch?v=idWdpkTrhAQ' },
+    };
 
-  const selectedDayMeta = getDayProgress(selectedDay);
+    const getDateForDay = (dayNum) => {
+      const d = new Date(START_DATE);
+      d.setDate(START_DATE.getDate() + (dayNum - 1));
+      return d;
+    };
 
-  const statusBadgeClass = (status) => {
-    switch (status) {
-      case 'Completed': return 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30';
-      case 'In progress': return 'bg-amber-500/15 text-amber-400 border-amber-500/30';
-      case 'Behind schedule': return 'bg-rose-500/15 text-rose-400 border-rose-500/30';
-      default: return 'bg-zinc-800 text-zinc-400 border-zinc-700';
-    }
-  };
+    const formatDateShort = (date) =>
+      date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 
-  const diffBadgeClass = (diff) => {
-    if (diff === 'Easy') return 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20';
-    if (diff === 'Medium') return 'text-amber-400 bg-amber-500/10 border-amber-500/20';
-    return 'text-rose-400 bg-rose-500/10 border-rose-500/20';
-  };
+    const formatISODate = (date) => date.toISOString().split('T')[0];
 
-  const filteredProblems = useMemo(() => {
-    return data.problems.filter((p) => {
-      const matchSearch =
-        p.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        p.topic.toLowerCase().includes(searchQuery.toLowerCase());
-      const matchTopic = filterTopic === 'All' || p.topic === filterTopic;
-      const matchDiff = filterDifficulty === 'All' || p.difficulty === filterDifficulty;
-      return matchSearch && matchTopic && matchDiff;
-    });
-  }, [data.problems, searchQuery, filterTopic, filterDifficulty]);
+    const STAGES = [
+      { range: [1, 7], name: 'Arrays & Time Complexity', short: 'Arrays' },
+      { range: [8, 14], name: 'Strings, Hashing & Two Pointers', short: 'Strings/Hash' },
+      { range: [15, 21], name: 'Sliding Window, Prefix Sums & Sorting', short: 'Window/Sort' },
+      { range: [22, 28], name: 'Binary Search, Recursion & Backtracking', short: 'BS/Recursion' },
+      { range: [29, 35], name: 'Linked Lists, Stacks & Queues', short: 'LL/Stack/Q' },
+      { range: [36, 42], name: 'Trees, BST & Heaps', short: 'Trees/Heaps' },
+      { range: [43, 49], name: 'Greedy Algorithms & Graphs', short: 'Greedy/Graph' },
+      { range: [50, 56], name: 'DP, Bit Manipulation & Misc', short: 'DP/Bits' },
+      { range: [57, 60], name: 'Full Revision, Mocks & Assessments', short: 'Mocks' },
+    ];
 
-  const formatTimer = (s) => {
-    const m = Math.floor(s / 60).toString().padStart(2, '0');
-    const sec = (s % 60).toString().padStart(2, '0');
-    return `${m}:${sec}`;
-  };
+    const RAW_DAYS = [
+      // Stage 1: Days 1-7
+      { topic: 'Time & Space Complexity Foundations', lecture: RISING_BRAIN_LINKS.timeComplexity, concepts: 'Big-O, Big-Omega, best/worst case, Python list operation complexities', problems: [['Two Sum', 'Easy'], ['Contains Duplicate', 'Easy'], ['Valid Anagram', 'Easy']] },
+      { topic: 'Array Traversal & In-Place Ops', lecture: RISING_BRAIN_LINKS.arraysPlaylist, concepts: 'Array indexing, single-pass tracking, running min/max, Python slicing cost', problems: [['Best Time to Buy and Sell Stock', 'Easy'], ['Running Sum of 1d Array', 'Easy'], ['Concatenation of Array', 'Easy']] },
+      { topic: 'Array Patterns: Frequency & Voting', lecture: RISING_BRAIN_LINKS.arrayPatterns, concepts: 'Boyer-Moore Majority Vote, hash counting vs sorting, O(1) space tricks', problems: [['Majority Element', 'Easy'], ['Find All Numbers Disappeared in an Array', 'Easy'], ['Single Number', 'Easy']] },
+      { topic: 'Array Manipulation & Rotations', lecture: RISING_BRAIN_LINKS.arraysPlaylist, concepts: 'Reversal algorithm, shifting elements in-place, cyclic indexing', problems: [['Move Zeroes', 'Easy'], ['Rotate Array', 'Medium'], ['Remove Duplicates from Sorted Array', 'Easy']] },
+      { topic: 'Subarrays & Kadane’s Algorithm', lecture: RISING_BRAIN_LINKS.arrayPatterns, concepts: 'Contiguous subarrays, Kadane’s algorithm, handling all-negative arrays', problems: [['Maximum Subarray', 'Medium'], ['Maximum Product Subarray', 'Medium'], ['Longest Continuous Increasing Subsequence', 'Easy']] },
+      { topic: 'Dutch National Flag & Rearrangement', lecture: RISING_BRAIN_LINKS.arrayPatterns, concepts: '3-way partitioning, swapping invariants, next permutation logic', problems: [['Sort Colors', 'Medium'], ['Next Permutation', 'Medium'], ['Array Partition', 'Easy']] },
+      { topic: 'Matrix Basics & Stage 1 Consolidation', lecture: RISING_BRAIN_LINKS.arraysPlaylist, concepts: '2D list traversal, transpose, boundary pointers, spiral order', problems: [['Spiral Matrix', 'Medium'], ['Rotate Image', 'Medium'], ['Set Matrix Zeroes', 'Medium']] },
 
-  const navItems = [
-    { id: 'dashboard', label: 'Daily Focus', icon: LayoutDashboard },
-    { id: 'calendar', label: '60-Day Plan', icon: Calendar },
-    { id: 'problems', label: 'Problems', icon: Database },
-    { id: 'revisions', label: 'Revisions', icon: RefreshCw, badge: stats.overdueRevisions.length + stats.dueTodayRevisions.length },
-    { id: 'analytics', label: 'Analytics', icon: BarChart3 },
-    { id: 'placement', label: 'Placement', icon: Briefcase },
-  ];
+      // Stage 2: Days 8-14
+      { topic: 'Strings Fundamentals in Python 3.13', lecture: RISING_BRAIN_LINKS.stringPlaylist, concepts: 'Immutability, list join optimization, ASCII/ord(), char frequency arrays', problems: [['Valid Palindrome', 'Easy'], ['Reverse String', 'Easy'], ['Longest Common Prefix', 'Easy']] },
+      { topic: 'String Patterns & Parsing', lecture: RISING_BRAIN_LINKS.stringPatterns, concepts: 'String tokenization, edge cases with spaces/signs, palindrome expansion', problems: [['Longest Palindromic Substring', 'Medium'], ['Reverse Words in a String', 'Medium'], ['String to Integer (atoi)', 'Medium']] },
+      { topic: 'Hashing: Dicts, Sets & Counter', lecture: RISING_BRAIN_LINKS.patternsPlaylist, concepts: 'collections.Counter, defaultdict, tuple keys for grouping, O(1) lookups', problems: [['Group Anagrams', 'Medium'], ['Isomorphic Strings', 'Easy'], ['Word Pattern', 'Easy']] },
+      { topic: 'Hashing for Sequences & Duplicates', lecture: RISING_BRAIN_LINKS.patternsPlaylist, concepts: 'HashSet sequence starts, tracking indices, space-time tradeoffs', problems: [['Longest Consecutive Sequence', 'Medium'], ['Top K Frequent Elements', 'Medium'], ['First Unique Character in a String', 'Easy']] },
+      { topic: 'Two Pointers: Opposite Ends', lecture: RISING_BRAIN_LINKS.twoPointers, concepts: 'Sorted input advantage, shrinking window mathematically, greedy pointer move', problems: [['Two Sum II - Input Array Is Sorted', 'Medium'], ['Container With Most Water', 'Medium'], ['Squares of a Sorted Array', 'Easy']] },
+      { topic: 'Two Pointers: k-Sum Problems', lecture: RISING_BRAIN_LINKS.twoPointers, concepts: 'Sorting + duplicate skipping, reducing 3Sum/4Sum to Two Sum II', problems: [['3Sum', 'Medium'], ['3Sum Closest', 'Medium'], ['4Sum', 'Medium']] },
+      { topic: 'Two Pointers: Fast/Slow & Trapping Rain', lecture: RISING_BRAIN_LINKS.stringPatterns, concepts: 'Left/right max arrays vs O(1) two-pointer trapping, read/write pointers', problems: [['Trapping Rain Water', 'Hard'], ['Valid Palindrome II', 'Easy'], ['Backspace String Compare', 'Easy']] },
 
-  // ============================================================
-  // RENDER
-  // ============================================================
-  return (
-    <div className="min-h-screen bg-[#0A0A0B] text-zinc-100 flex flex-col md:flex-row font-sans selection:bg-indigo-500/30">
-      {/* Toast Notification */}
-      {toast && (
-        <div className="fixed bottom-20 md:bottom-6 right-4 z-50 bg-zinc-900 border border-zinc-700 text-zinc-100 px-4 py-2.5 rounded-lg shadow-xl text-sm flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-          {toast}
-        </div>
-      )}
+      // Stage 3: Days 15-21
+      { topic: 'Fixed-Size Sliding Window', lecture: RISING_BRAIN_LINKS.slidingWindow, concepts: 'Window sum update, dequeue/max tracking, exact k-length subarrays', problems: [['Maximum Average Subarray I', 'Easy'], ['Find All Anagrams in a String', 'Medium'], ['Permutation in String', 'Medium']] },
+      { topic: 'Variable-Size Sliding Window', lecture: RISING_BRAIN_LINKS.slidingWindow, concepts: 'Expand right, shrink left while invalid, tracking best answer length', problems: [['Longest Substring Without Repeating Characters', 'Medium'], ['Minimum Size Subarray Sum', 'Medium'], ['Max Consecutive Ones III', 'Medium']] },
+      { topic: 'Advanced Sliding Window Patterns', lecture: RISING_BRAIN_LINKS.slidingWindow, concepts: 'Character frequency matching, have/need counters, hard window invariants', problems: [['Longest Repeating Character Replacement', 'Medium'], ['Minimum Window Substring', 'Hard'], ['Fruit Into Baskets', 'Medium']] },
+      { topic: 'Prefix Sums: Range Queries', lecture: RISING_BRAIN_LINKS.prefixPlaylist, concepts: 'Cumulative sum array, O(1) range query, product except self without division', problems: [['Range Sum Query - Immutable', 'Easy'], ['Product of Array Except Self', 'Medium'], ['Find Pivot Index', 'Easy']] },
+      { topic: 'Prefix Sum + HashMap Pattern', lecture: RISING_BRAIN_LINKS.prefixPlaylist, concepts: 'Counting subarrays equal to k, modulo prefix sums for divisibility', problems: [['Subarray Sum Equals K', 'Medium'], ['Continuous Subarray Sum', 'Medium'], ['Subarray Sums Divisible by K', 'Medium']] },
+      { topic: 'Sorting Algorithms & Intervals', lecture: RISING_BRAIN_LINKS.patternsPlaylist, concepts: 'Timsort in Python, merge sort intuition, sorting by start/end time', problems: [['Merge Intervals', 'Medium'], ['Insert Interval', 'Medium'], ['Non-overlapping Intervals', 'Medium']] },
+      { topic: 'Custom Sorting & Stage 3 Review', lecture: RISING_BRAIN_LINKS.arrayPatterns, concepts: 'Python key=lambda sorting, cmp_to_key, merging sorted arrays in-place', problems: [['Largest Number', 'Medium'], ['Merge Sorted Array', 'Easy'], ['Meeting Rooms II', 'Medium']] },
 
-      {/* Desktop Sidebar */}
-      <aside className="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 bg-[#0F0F11] border-r border-zinc-800/80">
-        <div className="p-5 border-b border-zinc-800/80">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-indigo-500/20 border border-indigo-500/40 flex items-center justify-center">
-              <Code2 className="w-4 h-4 text-indigo-400" />
-            </div>
-            <div>
-              <h1 className="text-sm font-semibold tracking-tight text-white">DSA Mastery</h1>
-              <p className="text-[11px] text-zinc-400">60-Day Python 3.13 Challenge</p>
-            </div>
-          </div>
-        </div>
+      // Stage 4: Days 22-28
+      { topic: 'Binary Search Fundamentals', lecture: RISING_BRAIN_LINKS.binarySearch, concepts: 'Loop invariant (l<=r vs l<r), lower/upper bound, bisect module', problems: [['Binary Search', 'Easy'], ['Search Insert Position', 'Easy'], ['First Bad Version', 'Easy']] },
+      { topic: 'Binary Search on Rotated Arrays', lecture: RISING_BRAIN_LINKS.binarySearch, concepts: 'Identifying sorted half, handling pivot elements and peaks', problems: [['Search in Rotated Sorted Array', 'Medium'], ['Find Minimum in Rotated Sorted Array', 'Medium'], ['Find Peak Element', 'Medium']] },
+      { topic: 'Binary Search on Answer Space', lecture: RISING_BRAIN_LINKS.binarySearch, concepts: 'Monotonic feasibility function, minimizing maximum / maximizing minimum', problems: [['Koko Eating Bananas', 'Medium'], ['Capacity To Ship Packages Within D Days', 'Medium'], ['Sqrt(x)', 'Easy']] },
+      { topic: 'Recursion Fundamentals', lecture: RISING_BRAIN_LINKS.patternsPlaylist, concepts: 'Base case, recursive leap of faith, call stack frames, memoization preview', problems: [['Fibonacci Number', 'Easy'], ['Pow(x, n)', 'Medium'], ['Climbing Stairs', 'Easy']] },
+      { topic: 'Backtracking: Subsets & Combinations', lecture: RISING_BRAIN_LINKS.patternsPlaylist, concepts: 'Choose-explore-unchoose template, passing start index, copy path[:]', problems: [['Subsets', 'Medium'], ['Subsets II', 'Medium'], ['Combinations', 'Medium']] },
+      { topic: 'Backtracking: Permutations & Target Sum', lecture: RISING_BRAIN_LINKS.patternsPlaylist, concepts: 'Visited array vs swapping, pruning branches early, duplicate handling', problems: [['Permutations', 'Medium'], ['Combination Sum', 'Medium'], ['Letter Combinations of a Phone Number', 'Medium']] },
+      { topic: 'Backtracking: Grid & Constraints', lecture: RISING_BRAIN_LINKS.patternsPlaylist, concepts: '4-directional DFS backtracking, restoring state, diagonal bitmasks', problems: [['Word Search', 'Medium'], ['Generate Parentheses', 'Medium'], ['N-Queens', 'Hard']] },
 
-        <nav className="flex-1 p-3 space-y-1">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const active = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                onClick={() => setActiveTab(item.id)}
-                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-                  active
-                    ? 'bg-zinc-800/90 text-white border border-zinc-700/70'
-                    : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900/70 border border-transparent'
-                }`}
-              >
-                <span className="flex items-center gap-2.5">
-                  <Icon className={`w-4 h-4 ${active ? 'text-indigo-400' : ''}`} />
-                  {item.label}
-                </span>
-                {item.badge > 0 && (
-                  <span className="text-[11px] px-1.5 py-0.5 rounded-full bg-rose-500/20 text-rose-400 font-semibold">
-                    {item.badge}
-                  </span>
-                )}
+      // Stage 5: Days 29-35
+      { topic: 'Linked List Fundamentals & Reversal', lecture: RISING_BRAIN_LINKS.linkedListPlaylist, concepts: 'Dummy nodes, prev/curr/next pointer reversal, iterative vs recursive', problems: [['Reverse Linked List', 'Easy'], ['Merge Two Sorted Lists', 'Easy'], ['Middle of the Linked List', 'Easy']] },
+      { topic: 'Fast & Slow Pointers (Floyd’s)', lecture: RISING_BRAIN_LINKS.linkedListPlaylist, concepts: 'Cycle detection, finding cycle entry point, nth node from end', problems: [['Linked List Cycle', 'Easy'], ['Linked List Cycle II', 'Medium'], ['Remove Nth Node From End of List', 'Medium']] },
+      { topic: 'Advanced Linked List Manipulation', lecture: RISING_BRAIN_LINKS.linkedListPlaylist, concepts: 'Split-reverse-merge pattern, deep copy with hashmap/interleaving', problems: [['Reorder List', 'Medium'], ['Palindrome Linked List', 'Easy'], ['Copy List with Random Pointer', 'Medium']] },
+      { topic: 'LRU Cache & K-Group Lists', lecture: RISING_BRAIN_LINKS.linkedListPlaylist, concepts: 'Doubly linked list + dict (O(1) get/put), reversing k-groups cleanly', problems: [['LRU Cache', 'Medium'], ['Add Two Numbers', 'Medium'], ['Reverse Nodes in k-Group', 'Hard']] },
+      { topic: 'Stack Fundamentals & Matching', lecture: RISING_BRAIN_LINKS.patternsPlaylist, concepts: 'LIFO using Python list, bracket matching, auxiliary min stack', problems: [['Valid Parentheses', 'Easy'], ['Min Stack', 'Medium'], ['Evaluate Reverse Polish Notation', 'Medium']] },
+      { topic: 'Monotonic Stack Pattern', lecture: RISING_BRAIN_LINKS.patternsPlaylist, concepts: 'Next greater element, maintaining increasing/decreasing stack indices', problems: [['Daily Temperatures', 'Medium'], ['Next Greater Element I', 'Easy'], ['Largest Rectangle in Histogram', 'Hard']] },
+      { topic: 'Queues & Monotonic Deque', lecture: RISING_BRAIN_LINKS.patternsPlaylist, concepts: 'collections.deque for O(1) popleft, sliding window maximum pattern', problems: [['Implement Queue using Stacks', 'Easy'], ['Sliding Window Maximum', 'Hard'], ['Asteroid Collision', 'Medium']] },
+
+      // Stage 6: Days 36-42
+      { topic: 'Binary Tree Traversals (DFS)', lecture: RISING_BRAIN_LINKS.treePatterns, concepts: 'Inorder, preorder, postorder (recursive & iterative), depth calculation', problems: [['Maximum Depth of Binary Tree', 'Easy'], ['Invert Binary Tree', 'Easy'], ['Same Tree', 'Easy']] },
+      { topic: 'Tree Diameter, Paths & Balance', lecture: RISING_BRAIN_LINKS.diameterTree, concepts: 'Bottom-up height return, global answer update, balanced tree check', problems: [['Diameter of Binary Tree', 'Easy'], ['Balanced Binary Tree', 'Easy'], ['Subtree of Another Tree', 'Easy']] },
+      { topic: 'Tree BFS (Level Order) Patterns', lecture: RISING_BRAIN_LINKS.treePatterns, concepts: 'Queue level sizing, zigzag traversal, right side view extraction', problems: [['Binary Tree Level Order Traversal', 'Medium'], ['Binary Tree Right Side View', 'Medium'], ['Binary Tree Zigzag Level Order Traversal', 'Medium']] },
+      { topic: 'Binary Search Trees (BST)', lecture: RISING_BRAIN_LINKS.treePatterns, concepts: 'Inorder sorted property, min/max bound validation, LCA in BST', problems: [['Validate Binary Search Tree', 'Medium'], ['Kth Smallest Element in a BST', 'Medium'], ['Lowest Common Ancestor of a BST', 'Medium']] },
+      { topic: 'Advanced Tree Construction & LCA', lecture: RISING_BRAIN_LINKS.diameterTree, concepts: 'Lowest common ancestor in BT, rebuilding tree from traversals, path sum', problems: [['Lowest Common Ancestor of a Binary Tree', 'Medium'], ['Construct Binary Tree from Preorder and Inorder', 'Medium'], ['Binary Tree Maximum Path Sum', 'Hard']] },
+      { topic: 'Heaps / Priority Queues (heapq)', lecture: RISING_BRAIN_LINKS.patternsPlaylist, concepts: 'Python min-heap heapq, negating values for max-heap, Top-K pattern', problems: [['Kth Largest Element in an Array', 'Medium'], ['Last Stone Weight', 'Easy'], ['K Closest Points to Origin', 'Medium']] },
+      { topic: 'Advanced Heap Patterns', lecture: RISING_BRAIN_LINKS.patternsPlaylist, concepts: 'Two-heap median balancing, merging K sorted lists with min-heap', problems: [['Find Median from Data Stream', 'Hard'], ['Merge k Sorted Lists', 'Hard'], ['Task Scheduler', 'Medium']] },
+
+      // Stage 7: Days 43-49
+      { topic: 'Greedy Fundamentals', lecture: RISING_BRAIN_LINKS.patternsPlaylist, concepts: 'Local optimum -> global optimum, reachability tracking, gas station reset', problems: [['Jump Game', 'Medium'], ['Jump Game II', 'Medium'], ['Gas Station', 'Medium']] },
+      { topic: 'Greedy Scheduling & Strings', lecture: RISING_BRAIN_LINKS.patternsPlaylist, concepts: 'Sorting by deadline/end time, greedy char partitioning, intervals', problems: [['Partition Labels', 'Medium'], ['Hand of Straights', 'Medium'], ['Assign Cookies', 'Easy']] },
+      { topic: 'Graph Fundamentals & Grid DFS/BFS', lecture: RISING_BRAIN_LINKS.graphIntro, concepts: 'Adjacency list, visited set, 4-dir grid traversal, connected components', problems: [['Number of Islands', 'Medium'], ['Max Area of Island', 'Medium'], ['Flood Fill', 'Easy']] },
+      { topic: 'Multi-Source BFS & Cloning', lecture: RISING_BRAIN_LINKS.graphIntro, concepts: 'Simultaneous queue seeding, level-by-level time, graph deep copy', problems: [['Rotting Oranges', 'Medium'], ['Clone Graph', 'Medium'], ['01 Matrix', 'Medium']] },
+      { topic: 'Cycle Detection & Topological Sort', lecture: RISING_BRAIN_LINKS.graphIntro, concepts: 'Kahn’s algorithm (indegree queue), DFS 3-color cycle detection', problems: [['Course Schedule', 'Medium'], ['Course Schedule II', 'Medium'], ['Pacific Atlantic Water Flow', 'Medium']] },
+      { topic: 'Union-Find (Disjoint Set Union)', lecture: RISING_BRAIN_LINKS.graphIntro, concepts: 'Path compression, union by rank, detecting redundant edges', problems: [['Number of Provinces', 'Medium'], ['Redundant Connection', 'Medium'], ['Accounts Merge', 'Medium']] },
+      { topic: 'Shortest Path Algorithms', lecture: RISING_BRAIN_LINKS.graphIntro, concepts: 'Dijkstra with heapq, BFS unweighted shortest path, Bellman-Ford basics', problems: [['Network Delay Time', 'Medium'], ['Cheapest Flights Within K Stops', 'Medium'], ['Word Ladder', 'Hard']] },
+
+      // Stage 8: Days 50-56
+      { topic: '1D Dynamic Programming', lecture: RISING_BRAIN_LINKS.houseRobber, concepts: 'State definition, recurrence relation, memoization -> tabulation -> O(1)', problems: [['House Robber', 'Medium'], ['House Robber II', 'Medium'], ['Min Cost Climbing Stairs', 'Easy']] },
+      { topic: '1D DP: Unbounded & Decisions', lecture: RISING_BRAIN_LINKS.dpPatterns, concepts: 'Coin change bottom-up, word break prefix DP, decode ways edge cases', problems: [['Coin Change', 'Medium'], ['Word Break', 'Medium'], ['Decode Ways', 'Medium']] },
+      { topic: 'LIS & Subsequence DP', lecture: RISING_BRAIN_LINKS.dpPatterns, concepts: 'O(n^2) DP vs O(n log n) bisect LIS, subset sum partition', problems: [['Longest Increasing Subsequence', 'Medium'], ['Partition Equal Subset Sum', 'Medium'], ['Target Sum', 'Medium']] },
+      { topic: '2D Grid DP', lecture: RISING_BRAIN_LINKS.dpPatterns, concepts: 'Grid path transitions, top-left to bottom-right, rolling 1D row opt', problems: [['Unique Paths', 'Medium'], ['Unique Paths II', 'Medium'], ['Minimum Path Sum', 'Medium']] },
+      { topic: '2D String DP (LCS & Edit Distance)', lecture: RISING_BRAIN_LINKS.dpPatterns, concepts: 'Comparing two strings at (i,j), match vs mismatch transitions', problems: [['Longest Common Subsequence', 'Medium'], ['Edit Distance', 'Hard'], ['Palindromic Substrings', 'Medium']] },
+      { topic: 'Bit Manipulation Mastery', lecture: RISING_BRAIN_LINKS.patternsPlaylist, concepts: 'XOR cancellation, n & (n-1) Brian Kernighan trick, bit shifting', problems: [['Number of 1 Bits', 'Easy'], ['Counting Bits', 'Easy'], ['Missing Number', 'Easy']] },
+      { topic: 'Tries & Remaining Core Topics', lecture: RISING_BRAIN_LINKS.patternsPlaylist, concepts: 'Prefix tree dict implementation, reverse bits, math/bit tricks', problems: [['Implement Trie (Prefix Tree)', 'Medium'], ['Reverse Bits', 'Easy'], ['Sum of Two Integers', 'Medium']] },
+
+      // Stage 9: Days 57-60
+      { topic: 'High-Frequency Pattern Revision', lecture: RISING_BRAIN_LINKS.patternsPlaylist, concepts: 'Re-solving weak problems blind: Sliding Window, Two Pointers, Prefix Sum', problems: [['Best Time to Buy and Sell Stock II', 'Medium'], ['Find Duplicate Number', 'Medium'], ['Product of Array Except Self', 'Medium']] },
+      { topic: 'Infosys & Service/Product Mock #1', lecture: RISING_BRAIN_LINKS.arrayPatterns, concepts: 'Timed 90-minute coding round: 1 Easy + 2 Medium, Python clean I/O', problems: [['Rotate Array', 'Medium'], ['Merge Intervals', 'Medium'], ['Maximum Subarray', 'Medium']] },
+      { topic: 'Timed Coding Mock #2 (Trees/Graphs/DP)', lecture: RISING_BRAIN_LINKS.dpPatterns, concepts: 'Complexity analysis out loud, edge case dry run, space optimization', problems: [['Number of Islands', 'Medium'], ['Course Schedule', 'Medium'], ['Coin Change', 'Medium']] },
+      { topic: 'Final Day 60 Assessment & Reflection', lecture: RISING_BRAIN_LINKS.timeComplexity, concepts: 'Full curriculum checklist, interview readiness audit, final review', problems: [['LRU Cache', 'Medium'], ['Trapping Rain Water', 'Hard'], ['Longest Substring Without Repeating Characters', 'Medium']] },
+    ];
+
+    const getStageForDay = (dayNum) =>
+      STAGES.find((s) => dayNum >= s.range[0] && dayNum <= s.range[1]) || STAGES[0];
+
+    const buildInitialData = () => {
+      const days = RAW_DAYS.map((raw, idx) => {
+        const day = idx + 1;
+        const stage = getStageForDay(day);
+        return {
+          day,
+          date: formatISODate(getDateForDay(day)),
+          stage: stage.name,
+          stageShort: stage.short,
+          topic: raw.topic,
+          lecture: raw.lecture,
+          concepts: raw.concepts,
+          difficultyDist: raw.problems.map((p) => p[1]).join(' / '),
+          revisionTask: day > 1 ? `Revise Day ${Math.max(1, day - 1)} notes & overdue spaced-repetition queue` : 'Set up Python 3.13 environment & Big-O cheat sheet',
+          videoDone: false,
+          notesDone: false,
+          revisionDone: false,
+          dayCompleted: false,
+          studyHours: 0,
+          problemIds: raw.problems.map((_, pIdx) => `p-${day}-${pIdx + 1}`),
+        };
+      });
+
+      const problems = [];
+      RAW_DAYS.forEach((raw, idx) => {
+        const day = idx + 1;
+        const stage = getStageForDay(day);
+        raw.problems.forEach(([title, difficulty], pIdx) => {
+          const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+          problems.push({
+            id: `p-${day}-${pIdx + 1}`,
+            day,
+            title,
+            platform: 'LeetCode',
+            url: `https://leetcode.com/problems/${slug}/`,
+            topic: stage.short,
+            difficulty,
+            solved: false,
+            dateSolved: '',
+            attempts: 0,
+            pythonSolution: `# Python 3.13 solution for ${title}\ndef solve():\n    pass\n`,
+            timeComplexity: 'O(n)',
+            spaceComplexity: 'O(1)',
+            notes: '',
+            revisionStatus: 'Pending',
+            revisionStage: 0,
+            nextRevisionDate: '',
+          });
+        });
+      });
+
+      return {
+        days,
+        problems,
+        timetable: [
+          { id: 't1', label: 'Learn concepts & watch Rising Brain lecture', minutes: 60 },
+          { id: 't2', label: 'Understand examples & write Python notes', minutes: 45 },
+          { id: 't3', label: 'Solve 3 coding problems (timed)', minutes: 90 },
+          { id: 't4', label: 'Revise previous problems (spaced repetition)', minutes: 30 },
+        ],
+      };
+    };
+
+    function ProblemModal({ initial, onClose, onSave }) {
+      const [form, setForm] = useState(
+        initial || {
+          day: 1,
+          title: '',
+          platform: 'LeetCode',
+          url: 'https://leetcode.com/',
+          topic: 'Arrays',
+          difficulty: 'Medium',
+          solved: false,
+          dateSolved: '',
+          attempts: 0,
+          pythonSolution: 'def solve():\n    pass\n',
+          timeComplexity: 'O(n)',
+          spaceComplexity: 'O(1)',
+          notes: '',
+          revisionStatus: 'Pending',
+          revisionStage: 0,
+          nextRevisionDate: '',
+        }
+      );
+
+      return (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#111113] border border-zinc-800 rounded-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-5 space-y-4">
+            <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
+              <h3 className="text-base font-semibold text-white">
+                {initial ? 'Edit Problem & Python Solution' : 'Add New Problem'}
+              </h3>
+              <button onClick={onClose} className="text-zinc-400 hover:text-white">
+                <LucideIcon name="x" className="w-5 h-5" />
               </button>
-            );
-          })}
-        </nav>
-
-        <div className="p-4 border-t border-zinc-800/80 space-y-3">
-          <div className="bg-zinc-900/80 border border-zinc-800 rounded-lg p-3">
-            <div className="flex items-center justify-between text-xs text-zinc-400 mb-1.5">
-              <span>Deadline: 1 Mar 2027</span>
-              <span className="text-indigo-400 font-semibold">{daysRemaining}d left</span>
             </div>
-            <div className="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
-              <div
-                className="h-full bg-indigo-500 transition-all"
-                style={{ width: `${stats.overallPct}%` }}
-              />
-            </div>
-            <div className="flex justify-between text-[11px] text-zinc-500 mt-1.5">
-              <span>{stats.solvedCount}/{stats.totalProblems} solved</span>
-              <span>{stats.overallPct}%</span>
-            </div>
-          </div>
-          <div className="flex items-center justify-between text-xs text-zinc-400 px-1">
-            <span className="flex items-center gap-1.5">
-              <Flame className="w-3.5 h-3.5 text-amber-400" />
-              {stats.streak} day streak
-            </span>
-            <span className="text-zinc-500">Day {currentChallengeDay}/60</span>
-          </div>
-        </div>
-      </aside>
 
-      {/* Main Content */}
-      <main className="flex-1 md:pl-64 pb-20 md:pb-8">
-        {/* Top Mobile Header */}
-        <header className="md:hidden sticky top-0 z-30 bg-[#0A0A0B]/95 backdrop-blur border-b border-zinc-800/80 px-4 py-3 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Code2 className="w-5 h-5 text-indigo-400" />
-            <span className="font-semibold text-sm">DSA Mastery</span>
-          </div>
-          <div className="flex items-center gap-2 text-xs">
-            <span className="px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-amber-400 flex items-center gap-1">
-              <Flame className="w-3 h-3" /> {stats.streak}
-            </span>
-            <span className="px-2 py-0.5 rounded bg-indigo-500/15 border border-indigo-500/30 text-indigo-300">
-              {daysRemaining}d left
-            </span>
-          </div>
-        </header>
-
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-          {/* Behind Schedule Smart Warning */}
-          {stats.behindCount > 0 && activeTab === 'dashboard' && (
-            <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-start gap-3">
-                <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
-                <div>
-                  <h3 className="text-sm font-medium text-amber-300">
-                    Catch-up Alert: You are {stats.behindCount} day(s) behind pace
-                  </h3>
-                  <p className="text-xs text-amber-200/80 mt-0.5">
-                    Realistic catch-up plan: Solve 4 problems/day for the next {stats.behindCount * 2} days or dedicate 4.5 hours this weekend to stay on track for March 1, 2027.
-                  </p>
-                </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div className="sm:col-span-2">
+                <label className="text-zinc-400 block mb-1">Problem Title</label>
+                <input
+                  type="text"
+                  value={form.title}
+                  onChange={(e) => setForm({ ...form, title: e.target.value })}
+                  className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-white"
+                  placeholder="e.g. Two Sum"
+                />
               </div>
-              <button
-                onClick={() => setActiveTab('calendar')}
-                className="text-xs font-medium px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-500/30 shrink-0"
-              >
-                View Missed Days
-              </button>
-            </div>
-          )}
-
-          {/* ============================================================
-              TAB 1: DAILY CHALLENGE DASHBOARD
-          ============================================================ */}
-          {activeTab === 'dashboard' && (
-            <div className="space-y-6">
-              {/* Day Selector Header */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#111113] border border-zinc-800/80 rounded-xl p-5">
-                <div className="space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-semibold uppercase tracking-wider text-indigo-400">
-                      Day {selectedDay.day} of 60
-                    </span>
-                    <span className="text-zinc-600">•</span>
-                    <span className="text-xs text-zinc-400">
-                      {formatDateShort(getDateForDay(selectedDay.day))}, 2027
-                    </span>
-                    <span className={`text-[11px] px-2 py-0.5 rounded-full border font-medium ${statusBadgeClass(selectedDayMeta.status)}`}>
-                      {selectedDayMeta.status}
-                    </span>
-                  </div>
-                  <h2 className="text-xl sm:text-2xl font-semibold text-white tracking-tight">
-                    {selectedDay.topic}
-                  </h2>
-                  <p className="text-xs sm:text-sm text-zinc-400">
-                    Stage: <span className="text-zinc-200">{selectedDay.stage}</span> • Concepts: {selectedDay.concepts}
-                  </p>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    onClick={() => setSelectedDayNum((d) => Math.max(1, d - 1))}
-                    disabled={selectedDayNum === 1}
-                    className="p-2 rounded-lg bg-zinc-900 border border-zinc-800 hover:border-zinc-700 disabled:opacity-40"
-                    aria-label="Previous Day"
-                  >
-                    <ChevronLeft className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={() => setSelectedDayNum(currentChallengeDay)}
-                    className="px-3 py-2 rounded-lg bg-zinc-900 border border-zinc-800 hover:border-zinc-700 text-xs font-medium"
-                  >
-                    Today
-                  </button>
-                  <button
-                    onClick={() => setSelectedDayNum((d) => Math.min(60, d + 1))}
-                    disabled={selectedDayNum === 60}
-                    className="p-2 rounded-lg bg-zinc-900 border border-zinc-800 hover:border-zinc-700 disabled:opacity-40"
-                    aria-label="Next Day"
-                  >
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-
-              {/* Daily Progress Summary Cards */}
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                <div className="bg-[#111113] border border-zinc-800/80 rounded-xl p-4">
-                  <span className="text-xs text-zinc-400">Daily Progress</span>
-                  <div className="mt-1 flex items-baseline justify-between">
-                    <span className="text-2xl font-semibold text-white">{selectedDayMeta.pct}%</span>
-                    <span className="text-xs text-zinc-500">{selectedDayMeta.pDone}/{selectedDayMeta.pTotal} probs</span>
-                  </div>
-                  <div className="w-full h-1.5 bg-zinc-800 rounded-full mt-3 overflow-hidden">
-                    <div className="h-full bg-emerald-500 transition-all" style={{ width: `${selectedDayMeta.pct}%` }} />
-                  </div>
-                </div>
-                <div className="bg-[#111113] border border-zinc-800/80 rounded-xl p-4">
-                  <span className="text-xs text-zinc-400">Overall Solved</span>
-                  <div className="mt-1 flex items-baseline gap-1.5">
-                    <span className="text-2xl font-semibold text-white">{stats.solvedCount}</span>
-                    <span className="text-xs text-zinc-500">/ {stats.totalProblems}</span>
-                  </div>
-                  <p className="text-[11px] text-zinc-500 mt-2">{stats.remaining} remaining to goal</p>
-                </div>
-                <div className="bg-[#111113] border border-zinc-800/80 rounded-xl p-4">
-                  <span className="text-xs text-zinc-400">Study Hours Today</span>
-                  <div className="mt-1 flex items-center gap-2">
-                    <input
-                      type="number"
-                      step="0.5"
-                      min="0"
-                      max="12"
-                      value={selectedDay.studyHours}
-                      onChange={(e) => updateDayStudyHours(selectedDay.day, e.target.value)}
-                      className="w-20 bg-zinc-900 border border-zinc-700 rounded-md px-2 py-1 text-lg font-semibold text-white focus:outline-none focus:border-indigo-500"
-                    />
-                    <span className="text-xs text-zinc-500">/ 3.5h target</span>
-                  </div>
-                </div>
-                <div className="bg-[#111113] border border-zinc-800/80 rounded-xl p-4">
-                  <span className="text-xs text-zinc-400">Revision Queue</span>
-                  <div className="mt-1 flex items-baseline gap-2">
-                    <span className="text-2xl font-semibold text-rose-400">
-                      {stats.overdueRevisions.length + stats.dueTodayRevisions.length}
-                    </span>
-                    <span className="text-xs text-zinc-500">due now</span>
-                  </div>
-                  <button
-                    onClick={() => setActiveTab('revisions')}
-                    className="text-[11px] text-indigo-400 hover:underline mt-2"
-                  >
-                    Open revision queue →
-                  </button>
-                </div>
-              </div>
-
-              {/* 2-Column Main Workspace */}
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                {/* Left 2 cols: Lecture, Checklists & 3 Problem Slots */}
-                <div className="lg:col-span-2 space-y-5">
-                  {/* Rising Brain Lecture Card */}
-                  <div className="bg-[#111113] border border-zinc-800/80 rounded-xl p-5">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <div className="flex items-start gap-3">
-                        <div className="w-10 h-10 rounded-lg bg-rose-500/15 border border-rose-500/30 flex items-center justify-center shrink-0">
-                          <Play className="w-4 h-4 text-rose-400" />
-                        </div>
-                        <div>
-                          <span className="text-[11px] uppercase tracking-wider text-zinc-500">Rising Brain Lecture</span>
-                          <h3 className="text-sm font-medium text-white">{selectedDay.lecture.title}</h3>
-                          <p className="text-xs text-zinc-400 mt-0.5">{selectedDay.revisionTask}</p>
-                        </div>
-                      </div>
-                      <a
-                        href={selectedDay.lecture.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-medium text-white shrink-0"
-                      >
-                        Watch <ExternalLink className="w-3.5 h-3.5" />
-                      </a>
-                    </div>
-
-                    {/* Completion Toggles */}
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-4 pt-4 border-t border-zinc-800/80">
-                      {[
-                        { key: 'videoDone', label: 'Video Done' },
-                        { key: 'notesDone', label: 'Notes Written' },
-                        { key: 'revisionDone', label: 'Revision Done' },
-                        { key: 'dayCompleted', label: 'Complete Day' },
-                      ].map((item) => {
-                        const checked = selectedDay[item.key];
-                        return (
-                          <button
-                            key={item.key}
-                            onClick={() => toggleDayField(selectedDay.day, item.key)}
-                            className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-xs font-medium transition-colors ${
-                              checked
-                                ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
-                                : 'bg-zinc-900/70 border-zinc-800 text-zinc-400 hover:text-zinc-200'
-                            }`}
-                          >
-                            {checked ? <CheckCircle2 className="w-4 h-4 text-emerald-400" /> : <Circle className="w-4 h-4" />}
-                            {item.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* 3 Problem Slots */}
-                  <div className="bg-[#111113] border border-zinc-800/80 rounded-xl p-5">
-                    <div className="flex items-center justify-between mb-4">
-                      <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-                        <Target className="w-4 h-4 text-indigo-400" />
-                        Today&apos;s 3 Problem Slots
-                      </h3>
-                      <span className="text-xs text-zinc-500">Difficulty: {selectedDay.difficultyDist}</span>
-                    </div>
-
-                    <div className="space-y-3">
-                      {selectedDayProblems.map((prob, idx) => (
-                        <div
-                          key={prob.id}
-                          className={`p-3.5 rounded-lg border flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors ${
-                            prob.solved
-                              ? 'bg-emerald-500/5 border-emerald-500/25'
-                              : 'bg-zinc-900/60 border-zinc-800 hover:border-zinc-700'
-                          }`}
-                        >
-                          <div className="flex items-start gap-3">
-                            <button
-                              onClick={() => toggleProblemSolved(prob.id)}
-                              className="mt-0.5 shrink-0"
-                              aria-label="Toggle solved"
-                            >
-                              {prob.solved ? (
-                                <CheckCircle2 className="w-5 h-5 text-emerald-400" />
-                              ) : (
-                                <Circle className="w-5 h-5 text-zinc-500 hover:text-zinc-300" />
-                              )}
-                            </button>
-                            <div>
-                              <div className="flex flex-wrap items-center gap-2">
-                                <span className="text-xs text-zinc-500">#{idx + 1}</span>
-                                <span className={`text-sm font-medium ${prob.solved ? 'line-through text-zinc-400' : 'text-white'}`}>
-                                  {prob.title}
-                                </span>
-                                <span className={`text-[10px] px-1.5 py-0.5 rounded border font-medium ${diffBadgeClass(prob.difficulty)}`}>
-                                  {prob.difficulty}
-                                </span>
-                              </div>
-                              <div className="text-[11px] text-zinc-500 mt-1 flex items-center gap-2">
-                                <span>{prob.platform}</span>
-                                <span>•</span>
-                                <span>{prob.timeComplexity}</span>
-                                {prob.nextRevisionDate && (
-                                  <>
-                                    <span>•</span>
-                                    <span className="text-indigo-400">Next rev: {prob.nextRevisionDate}</span>
-                                  </>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-
-                          <div className="flex items-center gap-2 pl-8 sm:pl-0 shrink-0">
-                            <button
-                              onClick={() => setEditingProblem(prob)}
-                              className="px-2.5 py-1.5 rounded-md bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-200"
-                            >
-                              Notes / Code
-                            </button>
-                            <a
-                              href={prob.url}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="p-1.5 rounded-md bg-zinc-800 hover:bg-zinc-700 text-zinc-300"
-                              aria-label="Open problem link"
-                            >
-                              <ExternalLink className="w-3.5 h-3.5" />
-                            </a>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Right Col: Customizable Daily Timetable */}
-                <div className="bg-[#111113] border border-zinc-800/80 rounded-xl p-5 h-fit">
-                  <div className="flex items-center justify-between mb-4">
-                    <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-                      <Clock className="w-4 h-4 text-amber-400" />
-                      Daily Timetable
-                    </h3>
-                    <button
-                      onClick={() => setEditingTimetable(!editingTimetable)}
-                      className="text-xs text-indigo-400 hover:underline"
-                    >
-                      {editingTimetable ? 'Done' : 'Customize'}
-                    </button>
-                  </div>
-
-                  <div className="space-y-3">
-                    {data.timetable.map((slot) => (
-                      <div key={slot.id} className="bg-zinc-900/70 border border-zinc-800 rounded-lg p-3">
-                        {editingTimetable ? (
-                          <div className="space-y-2">
-                            <input
-                              type="text"
-                              value={slot.label}
-                              onChange={(e) =>
-                                setData((prev) => ({
-                                  ...prev,
-                                  timetable: prev.timetable.map((t) =>
-                                    t.id === slot.id ? { ...t, label: e.target.value } : t
-                                  ),
-                                }))
-                              }
-                              className="w-full bg-zinc-950 border border-zinc-700 rounded px-2 py-1 text-xs text-white"
-                            />
-                            <div className="flex items-center gap-2">
-                              <input
-                                type="number"
-                                value={slot.minutes}
-                                onChange={(e) =>
-                                  setData((prev) => ({
-                                    ...prev,
-                                    timetable: prev.timetable.map((t) =>
-                                      t.id === slot.id ? { ...t, minutes: parseInt(e.target.value, 10) || 0 } : t
-                                    ),
-                                  }))
-                                }
-                                className="w-20 bg-zinc-950 border border-zinc-700 rounded px-2 py-1 text-xs text-white"
-                              />
-                              <span className="text-xs text-zinc-500">minutes</span>
-                            </div>
-                          </div>
-                        ) : (
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs text-zinc-200">{slot.label}</span>
-                            <span className="text-xs font-semibold text-indigo-400 shrink-0">{slot.minutes}m</span>
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="mt-4 pt-3 border-t border-zinc-800 flex items-center justify-between text-xs">
-                    <span className="text-zinc-400">Total Planned</span>
-                    <span className="font-semibold text-white">
-                      {(data.timetable.reduce((a, b) => a + b.minutes, 0) / 60).toFixed(2)} hours
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* ============================================================
-              TAB 2: COMPLETE 60-DAY CALENDAR
-          ============================================================ */}
-          {activeTab === 'calendar' && (
-            <div className="space-y-5">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-xl font-semibold text-white">60-Day Learning Schedule</h2>
-                  <p className="text-xs text-zinc-400">1 January 2027 – 1 March 2027 • 9 Stages • 180 Core Problems</p>
-                </div>
+              <div>
+                <label className="text-zinc-400 block mb-1">Topic</label>
                 <select
-                  value={calendarStageFilter}
-                  onChange={(e) => setCalendarStageFilter(e.target.value)}
-                  className="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-xs text-zinc-200 focus:outline-none focus:border-indigo-500"
+                  value={form.topic}
+                  onChange={(e) => setForm({ ...form, topic: e.target.value })}
+                  className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-white"
                 >
-                  <option value="All">All 9 Stages (Days 1–60)</option>
-                  {STAGES.map((st) => (
-                    <option key={st.name} value={st.name}>
-                      Days {st.range[0]}–{st.range[1]}: {st.name}
-                    </option>
+                  {STAGES.map((s) => (
+                    <option key={s.short} value={s.short}>{s.short}</option>
                   ))}
                 </select>
               </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {data.days
-                  .filter((d) => calendarStageFilter === 'All' || d.stage === calendarStageFilter)
-                  .map((d) => {
-                    const meta = getDayProgress(d);
-                    return (
-                      <div
-                        key={d.day}
-                        className="bg-[#111113] border border-zinc-800/80 hover:border-zinc-700 rounded-xl p-4 flex flex-col justify-between transition-colors"
-                      >
-                        <div>
-                          <div className="flex items-center justify-between gap-2 mb-2">
-                            <span className="text-xs font-semibold text-indigo-400">
-                              Day {d.day} • {formatDateShort(getDateForDay(d.day))}
-                            </span>
-                            <span className={`text-[10px] px-2 py-0.5 rounded-full border ${statusBadgeClass(meta.status)}`}>
-                              {meta.status}
-                            </span>
-                          </div>
-                          <h3 className="text-sm font-semibold text-white mb-1">{d.topic}</h3>
-                          <p className="text-[11px] text-zinc-400 line-clamp-2 mb-3">{d.concepts}</p>
-                        </div>
-
-                        <div className="space-y-2.5 pt-3 border-t border-zinc-800/80">
-                          <div className="flex items-center justify-between text-[11px] text-zinc-500">
-                            <span>{d.difficultyDist}</span>
-                            <span>{meta.pDone}/{meta.pTotal} solved</span>
-                          </div>
-                          <div className="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
-                            <div className="h-full bg-emerald-500" style={{ width: `${meta.pct}%` }} />
-                          </div>
-                          <div className="flex items-center justify-between gap-2">
-                            <button
-                              onClick={() => {
-                                setSelectedDayNum(d.day);
-                                setActiveTab('dashboard');
-                              }}
-                              className="flex-1 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-medium text-white"
-                            >
-                              Open Day
-                            </button>
-                            <button
-                              onClick={() => toggleDayField(d.day, 'dayCompleted')}
-                              className={`p-1.5 rounded-lg border ${
-                                d.dayCompleted
-                                  ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-400'
-                                  : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200'
-                              }`}
-                              title="Mark day completed"
-                            >
-                              <Check className="w-4 h-4" />
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-              </div>
-            </div>
-          )}
-
-          {/* ============================================================
-              TAB 3: PROBLEM DATABASE (CRUD)
-          ============================================================ */}
-          {activeTab === 'problems' && (
-            <div className="space-y-5">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-xl font-semibold text-white">Problem Database</h2>
-                  <p className="text-xs text-zinc-400">{data.problems.length} problems • Full Python 3.13 notes & CRUD</p>
-                </div>
-                <button
-                  onClick={() => setEditingProblem('new')}
-                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-medium text-white"
-                >
-                  <Plus className="w-4 h-4" /> Add Problem
-                </button>
-              </div>
-
-              {/* Filters */}
-              <div className="flex flex-col sm:flex-row gap-3">
-                <div className="relative flex-1">
-                  <Search className="w-4 h-4 text-zinc-500 absolute left-3 top-2.5" />
-                  <input
-                    type="text"
-                    placeholder="Search problem title or topic..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2 bg-zinc-900 border border-zinc-800 rounded-lg text-xs text-white focus:outline-none focus:border-indigo-500"
-                  />
-                </div>
+              <div>
+                <label className="text-zinc-400 block mb-1">Difficulty</label>
                 <select
-                  value={filterTopic}
-                  onChange={(e) => setFilterTopic(e.target.value)}
-                  className="bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-200"
+                  value={form.difficulty}
+                  onChange={(e) => setForm({ ...form, difficulty: e.target.value })}
+                  className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-white"
                 >
-                  <option value="All">All Topics</option>
-                  {STAGES.map((st) => (
-                    <option key={st.short} value={st.short}>{st.short}</option>
-                  ))}
-                </select>
-                <select
-                  value={filterDifficulty}
-                  onChange={(e) => setFilterDifficulty(e.target.value)}
-                  className="bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-200"
-                >
-                  <option value="All">All Difficulties</option>
                   <option value="Easy">Easy</option>
                   <option value="Medium">Medium</option>
                   <option value="Hard">Hard</option>
                 </select>
               </div>
-
-              {/* Table */}
-              <div className="bg-[#111113] border border-zinc-800/80 rounded-xl overflow-hidden">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead className="bg-zinc-900/90 text-zinc-400 border-b border-zinc-800">
-                      <tr>
-                        <th className="py-3 px-4 w-10">Done</th>
-                        <th className="py-3 px-4">Problem</th>
-                        <th className="py-3 px-4 hidden sm:table-cell">Topic</th>
-                        <th className="py-3 px-4">Difficulty</th>
-                        <th className="py-3 px-4 hidden md:table-cell">Complexity</th>
-                        <th className="py-3 px-4 hidden lg:table-cell">Revision</th>
-                        <th className="py-3 px-4 text-right">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-zinc-800/70">
-                      {filteredProblems.slice(0, 60).map((p) => (
-                        <tr key={p.id} className="hover:bg-zinc-900/50 transition-colors">
-                          <td className="py-3 px-4">
-                            <button onClick={() => toggleProblemSolved(p.id)}>
-                              {p.solved ? (
-                                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                              ) : (
-                                <Circle className="w-4 h-4 text-zinc-600" />
-                              )}
-                            </button>
-                          </td>
-                          <td className="py-3 px-4">
-                            <div className="font-medium text-zinc-100">{p.title}</div>
-                            <div className="text-[11px] text-zinc-500">Day {p.day} • {p.platform}</div>
-                          </td>
-                          <td className="py-3 px-4 hidden sm:table-cell text-zinc-400">{p.topic}</td>
-                          <td className="py-3 px-4">
-                            <span className={`px-2 py-0.5 rounded border text-[10px] font-medium ${diffBadgeClass(p.difficulty)}`}>
-                              {p.difficulty}
-                            </span>
-                          </td>
-                          <td className="py-3 px-4 hidden md:table-cell text-zinc-400 font-mono text-[11px]">
-                            {p.timeComplexity} / {p.spaceComplexity}
-                          </td>
-                          <td className="py-3 px-4 hidden lg:table-cell">
-                            <span className="text-[11px] text-zinc-400">{p.revisionStatus}</span>
-                          </td>
-                          <td className="py-3 px-4 text-right">
-                            <div className="inline-flex items-center gap-1.5">
-                              <button
-                                onClick={() => setEditingProblem(p)}
-                                className="p-1.5 rounded hover:bg-zinc-800 text-zinc-400 hover:text-white"
-                                title="Edit"
-                              >
-                                <Edit3 className="w-3.5 h-3.5" />
-                              </button>
-                              <a
-                                href={p.url}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="p-1.5 rounded hover:bg-zinc-800 text-zinc-400 hover:text-white"
-                                title="Open link"
-                              >
-                                <ExternalLink className="w-3.5 h-3.5" />
-                              </a>
-                              <button
-                                onClick={() => deleteProblem(p.id)}
-                                className="p-1.5 rounded hover:bg-rose-500/20 text-zinc-500 hover:text-rose-400"
-                                title="Delete"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                {filteredProblems.length > 60 && (
-                  <div className="p-3 text-center text-[11px] text-zinc-500 border-t border-zinc-800">
-                    Showing first 60 of {filteredProblems.length} matching problems. Use search or filters to narrow down.
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* ============================================================
-              TAB 4: SPACED REPETITION REVISION DASHBOARD
-          ============================================================ */}
-          {activeTab === 'revisions' && (
-            <div className="space-y-6">
               <div>
-                <h2 className="text-xl font-semibold text-white">Spaced Repetition Engine</h2>
-                <p className="text-xs text-zinc-400">
-                  Auto-scheduled intervals: Day 1 → Day 3 → Day 7 → Day 14 → Day 30
-                </p>
+                <label className="text-zinc-400 block mb-1">Time Complexity</label>
+                <input
+                  type="text"
+                  value={form.timeComplexity}
+                  onChange={(e) => setForm({ ...form, timeComplexity: e.target.value })}
+                  className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-white font-mono"
+                />
               </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="bg-[#111113] border border-rose-500/30 rounded-xl p-4">
-                  <span className="text-xs text-rose-400">Overdue</span>
-                  <div className="text-2xl font-semibold text-white mt-1">{stats.overdueRevisions.length}</div>
-                </div>
-                <div className="bg-[#111113] border border-amber-500/30 rounded-xl p-4">
-                  <span className="text-xs text-amber-400">Due Today</span>
-                  <div className="text-2xl font-semibold text-white mt-1">{stats.dueTodayRevisions.length}</div>
-                </div>
-                <div className="bg-[#111113] border border-emerald-500/30 rounded-xl p-4">
-                  <span className="text-xs text-emerald-400">Mastered (Day 30+)</span>
-                  <div className="text-2xl font-semibold text-white mt-1">{stats.masteredCount}</div>
-                </div>
-              </div>
-
-              <div className="bg-[#111113] border border-zinc-800/80 rounded-xl p-5">
-                <h3 className="text-sm font-semibold text-white mb-4">Revision Queue</h3>
-                {stats.overdueRevisions.length === 0 && stats.dueTodayRevisions.length === 0 ? (
-                  <div className="text-center py-8 text-zinc-500 text-sm">
-                    All caught up! Solve problems in Daily Focus to automatically schedule Day 1/3/7/14/30 revisions.
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    {[...stats.overdueRevisions, ...stats.dueTodayRevisions].map((p) => (
-                      <div
-                        key={p.id}
-                        className="p-3.5 rounded-lg bg-zinc-900/70 border border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                      >
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <span className="text-sm font-medium text-white">{p.title}</span>
-                            <span className={`text-[10px] px-1.5 py-0.5 rounded border ${diffBadgeClass(p.difficulty)}`}>
-                              {p.difficulty}
-                            </span>
-                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
-                              Stage: Day {p.revisionStage}
-                            </span>
-                          </div>
-                          <p className="text-[11px] text-zinc-500 mt-1">
-                            Scheduled: {p.nextRevisionDate} • Attempts: {p.attempts}
-                          </p>
-                        </div>
-                        <div className="flex items-center gap-2 shrink-0">
-                          <button
-                            onClick={() => markProblemDifficult(p.id)}
-                            className="px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 text-xs font-medium"
-                          >
-                            Difficult (Reset)
-                          </button>
-                          <button
-                            onClick={() => markRevisionDone(p.id)}
-                            className="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30 text-xs font-medium"
-                          >
-                            Mark Reviewed
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* ============================================================
-              TAB 5: 60-DAY PROGRESS ANALYTICS
-          ============================================================ */}
-          {activeTab === 'analytics' && (
-            <div className="space-y-6">
               <div>
-                <h2 className="text-xl font-semibold text-white">60-Day Progress Analytics</h2>
-                <p className="text-xs text-zinc-400">Live metrics calculated from your saved progress</p>
+                <label className="text-zinc-400 block mb-1">Space Complexity</label>
+                <input
+                  type="text"
+                  value={form.spaceComplexity}
+                  onChange={(e) => setForm({ ...form, spaceComplexity: e.target.value })}
+                  className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-white font-mono"
+                />
               </div>
-
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="bg-[#111113] border border-zinc-800/80 rounded-xl p-4">
-                  <span className="text-xs text-zinc-400">Completion</span>
-                  <div className="text-2xl font-semibold text-white mt-1">{stats.overallPct}%</div>
-                  <p className="text-[11px] text-zinc-500 mt-1">{stats.solvedCount} / {stats.totalProblems} solved</p>
-                </div>
-                <div className="bg-[#111113] border border-zinc-800/80 rounded-xl p-4">
-                  <span className="text-xs text-zinc-400">Daily Streak</span>
-                  <div className="text-2xl font-semibold text-amber-400 mt-1">{stats.streak} days</div>
-                  <p className="text-[11px] text-zinc-500 mt-1">{stats.completedDays} days fully checked</p>
-                </div>
-                <div className="bg-[#111113] border border-zinc-800/80 rounded-xl p-4">
-                  <span className="text-xs text-zinc-400">Study Hours</span>
-                  <div className="text-2xl font-semibold text-indigo-400 mt-1">{stats.totalStudyHours.toFixed(1)}h</div>
-                  <p className="text-[11px] text-zinc-500 mt-1">Target to date: {stats.targetStudyHours.toFixed(1)}h</p>
-                </div>
-                <div className="bg-[#111113] border border-zinc-800/80 rounded-xl p-4">
-                  <span className="text-xs text-zinc-400">Days Left</span>
-                  <div className="text-2xl font-semibold text-white mt-1">{daysRemaining}</div>
-                  <p className="text-[11px] text-zinc-500 mt-1">Deadline: 1 Mar 2027</p>
-                </div>
+              <div className="sm:col-span-2">
+                <label className="text-zinc-400 block mb-1">Problem URL</label>
+                <input
+                  type="text"
+                  value={form.url}
+                  onChange={(e) => setForm({ ...form, url: e.target.value })}
+                  className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-white"
+                />
               </div>
-
-              {/* GitHub-Style 60-Day Contribution Heatmap */}
-              <div className="bg-[#111113] border border-zinc-800/80 rounded-xl p-5">
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-sm font-semibold text-white">60-Day Contribution Heatmap</h3>
-                  <span className="text-[11px] text-zinc-500">1 Jan → 1 Mar 2027</span>
-                </div>
-                <div className="grid grid-cols-10 sm:grid-cols-15 md:grid-cols-20 gap-1.5">
-                  {data.days.map((d) => {
-                    const meta = getDayProgress(d);
-                    let cellClass = 'bg-zinc-900 border-zinc-800';
-                    if (meta.pct >= 100 || d.dayCompleted) cellClass = 'bg-emerald-500 border-emerald-400';
-                    else if (meta.pct >= 60) cellClass = 'bg-emerald-600/80 border-emerald-500/60';
-                    else if (meta.pct >= 30) cellClass = 'bg-emerald-800/80 border-emerald-700';
-                    else if (meta.pct > 0) cellClass = 'bg-emerald-950 border-emerald-800';
-                    return (
-                      <button
-                        key={d.day}
-                        onClick={() => {
-                          setSelectedDayNum(d.day);
-                          setActiveTab('dashboard');
-                        }}
-                        title={`Day ${d.day} (${formatDateShort(getDateForDay(d.day))}): ${meta.pct}%`}
-                        className={`aspect-square rounded border text-[9px] flex items-center justify-center text-white/70 hover:scale-105 transition-transform ${cellClass}`}
-                      >
-                        {d.day}
-                      </button>
-                    );
-                  })}
-                </div>
+              <div className="sm:col-span-2">
+                <label className="text-zinc-400 block mb-1">Python 3.13 Solution</label>
+                <textarea
+                  rows={6}
+                  value={form.pythonSolution}
+                  onChange={(e) => setForm({ ...form, pythonSolution: e.target.value })}
+                  className="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-emerald-300 font-mono text-xs"
+                />
               </div>
-
-              {/* Difficulty Breakdown & Topic Progress */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div className="bg-[#111113] border border-zinc-800/80 rounded-xl p-5 space-y-4">
-                  <h3 className="text-sm font-semibold text-white">Difficulty Distribution</h3>
-                  {[
-                    { label: 'Easy', color: 'bg-emerald-500', count: stats.diffCounts.Easy, total: stats.diffTotals.Easy },
-                    { label: 'Medium', color: 'bg-amber-500', count: stats.diffCounts.Medium, total: stats.diffTotals.Medium },
-                    { label: 'Hard', color: 'bg-rose-500', count: stats.diffCounts.Hard, total: stats.diffTotals.Hard },
-                  ].map((item) => (
-                    <div key={item.label} className="space-y-1.5">
-                      <div className="flex justify-between text-xs">
-                        <span className="text-zinc-300">{item.label}</span>
-                        <span className="text-zinc-400">{item.count} / {item.total}</span>
-                      </div>
-                      <div className="w-full h-2 bg-zinc-800 rounded-full overflow-hidden">
-                        <div
-                          className={`h-full ${item.color}`}
-                          style={{ width: `${item.total ? (item.count / item.total) * 100 : 0}%` }}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="bg-[#111113] border border-zinc-800/80 rounded-xl p-5 space-y-3">
-                  <h3 className="text-sm font-semibold text-white">Topic Completion</h3>
-                  {stats.topicProgress.map((t) => (
-                    <div key={t.name} className="space-y-1">
-                      <div className="flex justify-between text-xs">
-                        <span className="text-zinc-300">{t.name}</span>
-                        <span className="text-zinc-500">{t.solved}/{t.total} ({t.pct}%)</span>
-                      </div>
-                      <div className="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
-                        <div className="h-full bg-indigo-500" style={{ width: `${t.pct}%` }} />
-                      </div>
-                    </div>
-                  ))}
-                </div>
+              <div className="sm:col-span-2">
+                <label className="text-zinc-400 block mb-1">Personal Notes</label>
+                <textarea
+                  rows={3}
+                  value={form.notes}
+                  onChange={(e) => setForm({ ...form, notes: e.target.value })}
+                  className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-white"
+                  placeholder="Key intuition, edge cases, mistakes made..."
+                />
               </div>
             </div>
-          )}
 
-          {/* ============================================================
-              TAB 6: PLACEMENT PREPARATION HUB
-          ============================================================ */}
-          {activeTab === 'placement' && (
-            <div className="space-y-6">
-              <div>
-                <h2 className="text-xl font-semibold text-white">Placement Preparation Hub</h2>
-                <p className="text-xs text-zinc-400">Infosys prep, high-frequency patterns, timed coding test & Python 3.13 Q&A</p>
-              </div>
-
-              {/* Timed Coding Test Widget */}
-              <div className="bg-[#111113] border border-zinc-800/80 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-lg bg-indigo-500/20 border border-indigo-500/40 flex items-center justify-center">
-                    <Timer className="w-5 h-5 text-indigo-400" />
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-semibold text-white">90-Minute Coding Assessment Timer</h3>
-                    <p className="text-xs text-zinc-400">Simulate Infosys / fresher coding rounds (1 Easy + 2 Medium)</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3">
-                  <span className="font-mono text-2xl font-semibold text-white">{formatTimer(timerSeconds)}</span>
-                  <button
-                    onClick={() => setTimerRunning((r) => !r)}
-                    className="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-medium text-white"
-                  >
-                    {timerRunning ? 'Pause' : 'Start'}
-                  </button>
-                  <button
-                    onClick={() => {
-                      setTimerRunning(false);
-                      setTimerSeconds(90 * 60);
-                    }}
-                    className="p-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300"
-                    title="Reset timer"
-                  >
-                    <RotateCcw className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                <div className="bg-[#111113] border border-zinc-800/80 rounded-xl p-5 space-y-3">
-                  <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-amber-400" />
-                    Infosys SP / DSE & Fresher Focus
-                  </h3>
-                  <ul className="space-y-2 text-xs text-zinc-300 list-disc pl-4">
-                    <li>Master Greedy + Sorting (minimum operations, interval scheduling).</li>
-                    <li>Be fast with 1D/2D DP (Knapsack, Coin Change, LIS, Grid paths).</li>
-                    <li>Practice clean Python I/O with <code className="text-indigo-300">sys.stdin.read().split()</code>.</li>
-                    <li>Focus on edge cases: empty arrays, single elements, negative numbers.</li>
-                  </ul>
-                </div>
-
-                <div className="bg-[#111113] border border-zinc-800/80 rounded-xl p-5 space-y-3">
-                  <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-                    <BookOpen className="w-4 h-4 text-emerald-400" />
-                    Python 3.13 Interview Essentials
-                  </h3>
-                  <ul className="space-y-2 text-xs text-zinc-300 list-disc pl-4">
-                    <li>Use <code className="text-emerald-300">collections.deque</code> for O(1) BFS queue operations.</li>
-                    <li>Use <code className="text-emerald-300">heapq</code> (min-heap); negate values for max-heap.</li>
-                    <li>Know Timsort time complexity: O(n log n) worst, O(n) best.</li>
-                    <li>Avoid string concatenation in loops — accumulate in a list and <code className="text-emerald-300">''.join()</code>.</li>
-                  </ul>
-                </div>
-              </div>
-
-              {/* Frequently Asked Patterns */}
-              <div className="bg-[#111113] border border-zinc-800/80 rounded-xl p-5">
-                <h3 className="text-sm font-semibold text-white mb-3">High-Frequency DSA Patterns</h3>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-                  {[
-                    'Two Pointers', 'Sliding Window', 'Prefix Sum + Hash', 'Binary Search on Answer',
-                    'Fast & Slow Pointers', 'Monotonic Stack', 'BFS / Multi-Source BFS', 'Top-K Heap',
-                    'Backtracking Subsets', 'Topological Sort', 'Union-Find (DSU)', '1D/2D Dynamic Prog.',
-                  ].map((pat) => (
-                    <div key={pat} className="bg-zinc-900/70 border border-zinc-800 rounded-lg px-3 py-2 text-zinc-300">
-                      {pat}
-                    </div>
-                  ))}
-                </div>
-              </div>
+            <div className="flex justify-end gap-2 pt-3 border-t border-zinc-800">
+              <button
+                onClick={onClose}
+                className="px-4 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs text-zinc-300"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => form.title.trim() && onSave(form)}
+                className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-medium text-white"
+              >
+                Save Problem
+              </button>
             </div>
-          )}
+          </div>
         </div>
-      </main>
-
-      {/* Mobile Bottom Navigation */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#0F0F11]/95 backdrop-blur border-t border-zinc-800 flex justify-around py-2">
-        {navItems.map((item) => {
-          const Icon = item.icon;
-          const active = activeTab === item.id;
-          return (
-            <button
-              key={item.id}
-              onClick={() => setActiveTab(item.id)}
-              className={`flex flex-col items-center gap-0.5 px-2 py-1 text-[10px] ${
-                active ? 'text-indigo-400' : 'text-zinc-500'
-              }`}
-            >
-              <Icon className="w-4 h-4" />
-              <span>{item.label.split(' ')[0]}</span>
-            </button>
-          );
-        })}
-      </nav>
-
-      {/* Add / Edit Problem Modal */}
-      {editingProblem && (
-        <ProblemModal
-          initial={editingProblem === 'new' ? null : editingProblem}
-          onClose={() => setEditingProblem(null)}
-          onSave={saveProblem}
-        />
-      )}
-    </div>
-  );
-}
-
-// ============================================================
-// PROBLEM ADD/EDIT MODAL
-// ============================================================
-function ProblemModal({ initial, onClose, onSave }) {
-  const [form, setForm] = useState(
-    initial || {
-      day: 1,
-      title: '',
-      platform: 'LeetCode',
-      url: 'https://leetcode.com/',
-      topic: 'Arrays',
-      difficulty: 'Medium',
-      solved: false,
-      dateSolved: '',
-      attempts: 0,
-      pythonSolution: 'def solve():\n    pass\n',
-      timeComplexity: 'O(n)',
-      spaceComplexity: 'O(1)',
-      notes: '',
-      revisionStatus: 'Pending',
-      revisionStage: 0,
-      nextRevisionDate: '',
+      );
     }
-  );
 
-  return (
-    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-[#111113] border border-zinc-800 rounded-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-5 space-y-4">
-        <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
-          <h3 className="text-base font-semibold text-white">
-            {initial ? 'Edit Problem & Python Solution' : 'Add New Problem'}
-          </h3>
-          <button onClick={onClose} className="text-zinc-400 hover:text-white">
-            <X className="w-5 h-5" />
-          </button>
-        </div>
+    function App() {
+      const [data, setData] = useState(() => {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (saved) return JSON.parse(saved);
+        } catch (e) {
+          console.error('Failed to load saved state', e);
+        }
+        return buildInitialData();
+      });
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-          <div className="sm:col-span-2">
-            <label className="text-zinc-400 block mb-1">Problem Title</label>
-            <input
-              type="text"
-              value={form.title}
-              onChange={(e) => setForm({ ...form, title: e.target.value })}
-              className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-white"
-              placeholder="e.g. Two Sum"
-            />
-          </div>
-          <div>
-            <label className="text-zinc-400 block mb-1">Topic</label>
-            <select
-              value={form.topic}
-              onChange={(e) => setForm({ ...form, topic: e.target.value })}
-              className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-white"
-            >
-              {STAGES.map((s) => (
-                <option key={s.short} value={s.short}>{s.short}</option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className="text-zinc-400 block mb-1">Difficulty</label>
-            <select
-              value={form.difficulty}
-              onChange={(e) => setForm({ ...form, difficulty: e.target.value })}
-              className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-white"
-            >
-              <option value="Easy">Easy</option>
-              <option value="Medium">Medium</option>
-              <option value="Hard">Hard</option>
-            </select>
-          </div>
-          <div>
-            <label className="text-zinc-400 block mb-1">Time Complexity</label>
-            <input
-              type="text"
-              value={form.timeComplexity}
-              onChange={(e) => setForm({ ...form, timeComplexity: e.target.value })}
-              className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-white font-mono"
-            />
-          </div>
-          <div>
-            <label className="text-zinc-400 block mb-1">Space Complexity</label>
-            <input
-              type="text"
-              value={form.spaceComplexity}
-              onChange={(e) => setForm({ ...form, spaceComplexity: e.target.value })}
-              className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-white font-mono"
-            />
-          </div>
-          <div className="sm:col-span-2">
-            <label className="text-zinc-400 block mb-1">Problem URL</label>
-            <input
-              type="text"
-              value={form.url}
-              onChange={(e) => setForm({ ...form, url: e.target.value })}
-              className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-white"
-            />
-          </div>
-          <div className="sm:col-span-2">
-            <label className="text-zinc-400 block mb-1">Python 3.13 Solution</label>
-            <textarea
-              rows={6}
-              value={form.pythonSolution}
-              onChange={(e) => setForm({ ...form, pythonSolution: e.target.value })}
-              className="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-emerald-300 font-mono text-xs"
-            />
-          </div>
-          <div className="sm:col-span-2">
-            <label className="text-zinc-400 block mb-1">Personal Notes</label>
-            <textarea
-              rows={3}
-              value={form.notes}
-              onChange={(e) => setForm({ ...form, notes: e.target.value })}
-              className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-white"
-              placeholder="Key intuition, edge cases, mistakes made..."
-            />
-          </div>
-        </div>
+      const [activeTab, setActiveTab] = useState('dashboard');
+      const [selectedDayNum, setSelectedDayNum] = useState(1);
+      const [searchQuery, setSearchQuery] = useState('');
+      const [filterTopic, setFilterTopic] = useState('All');
+      const [filterDifficulty, setFilterDifficulty] = useState('All');
+      const [calendarStageFilter, setCalendarStageFilter] = useState('All');
+      const [editingProblem, setEditingProblem] = useState(null);
+      const [toast, setToast] = useState(null);
+      const [editingTimetable, setEditingTimetable] = useState(false);
 
-        <div className="flex justify-end gap-2 pt-3 border-t border-zinc-800">
-          <button
-            onClick={onClose}
-            className="px-4 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs text-zinc-300"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={() => form.title.trim() && onSave(form)}
-            className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-medium text-white"
-          >
-            Save Problem
-          </button>
+      const [timerSeconds, setTimerSeconds] = useState(90 * 60);
+      const [timerRunning, setTimerRunning] = useState(false);
+
+      useEffect(() => {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        } catch (e) {
+          console.error('Failed to save state', e);
+        }
+      }, [data]);
+
+      useEffect(() => {
+        if (!timerRunning) return;
+        const id = setInterval(() => {
+          setTimerSeconds((s) => (s > 0 ? s - 1 : 0));
+        }, 1000);
+        return () => clearInterval(id);
+      }, [timerRunning]);
+
+      const showToast = (msg) => {
+        setToast(msg);
+        setTimeout(() => setToast(null), 2600);
+      };
+
+      const todayISO = formatISODate(new Date());
+      const currentChallengeDay = useMemo(() => {
+        const now = new Date();
+        const diffDays = Math.floor((now - START_DATE) / (1000 * 60 * 60 * 24)) + 1;
+        return Math.min(TOTAL_DAYS, Math.max(1, diffDays));
+      }, []);
+
+      const daysRemaining = useMemo(() => {
+        const now = new Date();
+        const diff = Math.ceil((END_DATE - now) / (1000 * 60 * 60 * 24));
+        return Math.max(0, diff);
+      }, []);
+
+      const toggleDayField = (dayNum, field) => {
+        setData((prev) => ({
+          ...prev,
+          days: prev.days.map((d) =>
+            d.day === dayNum ? { ...d, [field]: !d[field] } : d
+          ),
+        }));
+      };
+
+      const updateDayStudyHours = (dayNum, hours) => {
+        const val = Math.max(0, Math.min(12, parseFloat(hours) || 0));
+        setData((prev) => ({
+          ...prev,
+          days: prev.days.map((d) => (d.day === dayNum ? { ...d, studyHours: val } : d)),
+        }));
+      };
+
+      const toggleProblemSolved = (problemId) => {
+        setData((prev) => ({
+          ...prev,
+          problems: prev.problems.map((p) => {
+            if (p.id !== problemId) return p;
+            const nowSolved = !p.solved;
+            const nextRev = new Date();
+            nextRev.setDate(nextRev.getDate() + 1);
+            return {
+              ...p,
+              solved: nowSolved,
+              dateSolved: nowSolved ? todayISO : '',
+              attempts: nowSolved ? Math.max(1, p.attempts + 1) : p.attempts,
+              revisionStatus: nowSolved ? 'Scheduled' : 'Pending',
+              revisionStage: nowSolved ? 1 : 0,
+              nextRevisionDate: nowSolved ? formatISODate(nextRev) : '',
+            };
+          }),
+        }));
+        showToast('Problem status updated & spaced repetition synced');
+      };
+
+      const markRevisionDone = (problemId) => {
+        const intervals = [1, 3, 7, 14, 30];
+        setData((prev) => ({
+          ...prev,
+          problems: prev.problems.map((p) => {
+            if (p.id !== problemId) return p;
+            const idx = intervals.indexOf(p.revisionStage);
+            if (idx === -1 || idx === intervals.length - 1) {
+              return { ...p, revisionStatus: 'Mastered', revisionStage: 30, nextRevisionDate: '' };
+            }
+            const nextInterval = intervals[idx + 1];
+            const nextDate = new Date();
+            nextDate.setDate(nextDate.getDate() + nextInterval);
+            return {
+              ...p,
+              revisionStatus: 'Scheduled',
+              revisionStage: nextInterval,
+              nextRevisionDate: formatISODate(nextDate),
+            };
+          }),
+        }));
+        showToast('Revision completed! Next interval scheduled.');
+      };
+
+      const markProblemDifficult = (problemId) => {
+        const tomorrow = new Date();
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        setData((prev) => ({
+          ...prev,
+          problems: prev.problems.map((p) =>
+            p.id === problemId
+              ? { ...p, revisionStatus: 'Difficult', revisionStage: 1, nextRevisionDate: formatISODate(tomorrow), attempts: p.attempts + 1 }
+              : p
+          ),
+        }));
+        showToast('Marked as Difficult — scheduled for tomorrow.');
+      };
+
+      const saveProblem = (prob) => {
+        setData((prev) => {
+          if (editingProblem === 'new') {
+            return { ...prev, problems: [{ ...prob, id: `p-custom-${Date.now()}` }, ...prev.problems] };
+          }
+          return { ...prev, problems: prev.problems.map((p) => (p.id === prob.id ? prob : p)) };
+        });
+        setEditingProblem(null);
+        showToast('Problem saved successfully');
+      };
+
+      const deleteProblem = (id) => {
+        setData((prev) => ({ ...prev, problems: prev.problems.filter((p) => p.id !== id) }));
+        showToast('Problem removed');
+      };
+
+      const stats = useMemo(() => {
+        const totalProblems = data.problems.length;
+        const solvedCount = data.problems.filter((p) => p.solved).length;
+        const overallPct = totalProblems ? Math.round((solvedCount / totalProblems) * 100) : 0;
+        const completedDays = data.days.filter((d) => d.dayCompleted).length;
+        const behindCount = Math.max(0, currentChallengeDay - completedDays - 1);
+
+        let streak = 0;
+        for (let i = currentChallengeDay - 1; i >= 0; i--) {
+          const d = data.days[i];
+          const dayProbsSolved = data.problems.some((p) => p.day === d.day && p.solved);
+          if (d.dayCompleted || d.videoDone || dayProbsSolved) streak++;
+          else if (i < currentChallengeDay - 1) break;
+        }
+
+        const diffCounts = { Easy: 0, Medium: 0, Hard: 0 };
+        const diffTotals = { Easy: 0, Medium: 0, Hard: 0 };
+        data.problems.forEach((p) => {
+          diffTotals[p.difficulty] = (diffTotals[p.difficulty] || 0) + 1;
+          if (p.solved) diffCounts[p.difficulty] = (diffCounts[p.difficulty] || 0) + 1;
+        });
+
+        const totalStudyHours = data.days.reduce((sum, d) => sum + (d.studyHours || 0), 0);
+        const targetStudyHours = currentChallengeDay * 3.5;
+
+        const overdueRevisions = data.problems.filter(
+          (p) => p.solved && p.revisionStatus !== 'Mastered' && p.nextRevisionDate && p.nextRevisionDate < todayISO
+        );
+        const dueTodayRevisions = data.problems.filter(
+          (p) => p.solved && p.revisionStatus !== 'Mastered' && p.nextRevisionDate === todayISO
+        );
+        const masteredCount = data.problems.filter((p) => p.revisionStatus === 'Mastered').length;
+
+        const topicProgress = STAGES.map((st) => {
+          const tProbs = data.problems.filter((p) => p.topic === st.short);
+          const tSolved = tProbs.filter((p) => p.solved).length;
+          return { name: st.short, full: st.name, solved: tSolved, total: tProbs.length, pct: tProbs.length ? Math.round((tSolved / tProbs.length) * 100) : 0 };
+        });
+
+        return { totalProblems, solvedCount, remaining: totalProblems - solvedCount, overallPct, completedDays, behindCount, streak, diffCounts, diffTotals, totalStudyHours, targetStudyHours, overdueRevisions, dueTodayRevisions, masteredCount, topicProgress };
+      }, [data, currentChallengeDay, todayISO]);
+
+      const selectedDay = data.days.find((d) => d.day === selectedDayNum) || data.days[0];
+      const selectedDayProblems = data.problems.filter((p) => p.day === selectedDay.day);
+
+      const getDayProgress = (d) => {
+        const probs = data.problems.filter((p) => p.day === d.day);
+        const pDone = probs.filter((p) => p.solved).length;
+        const checks = (d.videoDone ? 1 : 0) + (d.notesDone ? 1 : 0) + (d.revisionDone ? 1 : 0);
+        const total = probs.length + 3;
+        const pct = total ? Math.round(((pDone + checks) / total) * 100) : 0;
+        let status = 'Not started';
+        if (d.dayCompleted || pct === 100) status = 'Completed';
+        else if (pct > 0) status = 'In progress';
+        else if (d.day < currentChallengeDay) status = 'Behind schedule';
+        return { pct, status, pDone, pTotal: probs.length };
+      };
+
+      const selectedDayMeta = getDayProgress(selectedDay);
+
+      const statusBadgeClass = (status) => {
+        if (status === 'Completed') return 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30';
+        if (status === 'In progress') return 'bg-amber-500/15 text-amber-400 border-amber-500/30';
+        if (status === 'Behind schedule') return 'bg-rose-500/15 text-rose-400 border-rose-500/30';
+        return 'bg-zinc-800 text-zinc-400 border-zinc-700';
+      };
+
+      const diffBadgeClass = (diff) => {
+        if (diff === 'Easy') return 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20';
+        if (diff === 'Medium') return 'text-amber-400 bg-amber-500/10 border-amber-500/20';
+        return 'text-rose-400 bg-rose-500/10 border-rose-500/20';
+      };
+
+      const filteredProblems = useMemo(() => {
+        return data.problems.filter((p) => {
+          const matchSearch = p.title.toLowerCase().includes(searchQuery.toLowerCase()) || p.topic.toLowerCase().includes(searchQuery.toLowerCase());
+          const matchTopic = filterTopic === 'All' || p.topic === filterTopic;
+          const matchDiff = filterDifficulty === 'All' || p.difficulty === filterDifficulty;
+          return matchSearch && matchTopic && matchDiff;
+        });
+      }, [data.problems, searchQuery, filterTopic, filterDifficulty]);
+
+      const formatTimer = (s) => `${Math.floor(s / 60).toString().padStart(2, '0')}:${(s % 60).toString().padStart(2, '0')}`;
+
+      const navItems = [
+        { id: 'dashboard', label: 'Daily Focus', icon: 'layout-dashboard' },
+        { id: 'calendar', label: '60-Day Plan', icon: 'calendar' },
+        { id: 'problems', label: 'Problems', icon: 'database' },
+        { id: 'revisions', label: 'Revisions', icon: 'refresh-cw', badge: stats.overdueRevisions.length + stats.dueTodayRevisions.length },
+        { id: 'analytics', label: 'Analytics', icon: 'bar-chart-3' },
+        { id: 'placement', label: 'Placement', icon: 'briefcase' },
+      ];
+
+      return (
+        <div className="min-h-screen bg-[#0A0A0B] text-zinc-100 flex flex-col md:flex-row">
+          {toast && (
+            <div className="fixed bottom-20 md:bottom-6 right-4 z-50 bg-zinc-900 border border-zinc-700 text-zinc-100 px-4 py-2.5 rounded-lg shadow-xl text-sm flex items-center gap-2">
+              <LucideIcon name="check-circle-2" className="w-4 h-4 text-emerald-400" />
+              {toast}
+            </div>
+          )}
+
+          {/* Desktop Sidebar */}
+          <aside className="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 bg-[#0F0F11] border-r border-zinc-800/80">
+            <div className="p-5 border-b border-zinc-800/80">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-indigo-500/20 border border-indigo-500/40 flex items-center justify-center">
+                  <LucideIcon name="code-2" className="w-4 h-4 text-indigo-400" />
+                </div>
+                <div>
+                  <h1 className="text-sm font-semibold tracking-tight text-white">DSA Mastery</h1>
+                  <p className="text-[11px] text-zinc-400">60-Day Python 3.13 Challenge</p>
+                </div>
+              </div>
+            </div>
+
+            <nav className="flex-1 p-3 space-y-1">
+              {navItems.map((item) => {
+                const active = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => setActiveTab(item.id)}
+                    className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                      active ? 'bg-zinc-800/90 text-white border border-zinc-700/70' : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900/70 border border-transparent'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <LucideIcon name={item.icon} className={`w-4 h-4 ${active ? 'text-indigo-400' : ''}`} />
+                      {item.label}
+                    </span>
+                    {item.badge > 0 && (
+                      <span className="text-[11px] px-1.5 py-0.5 rounded-full bg-rose-500/20 text-rose-400 font-semibold">{item.badge}</span>
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
+
+            <div className="p-4 border-t border-zinc-800/80 space-y-3">
+              <div className="bg-zinc-900/80 border border-zinc-800 rounded-lg p-3">
+                <div className="flex items-center justify-between text-xs text-zinc-400 mb-1.5">
+                  <span>Deadline: 1 Mar 2027</span>
+                  <span className="text-indigo-400 font-semibold">{daysRemaining}d left</span>
+                </div>
+                <div className="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+                  <div className="h-full bg-indigo-500 transition-all" style={{ width: `${stats.overallPct}%` }} />
+                </div>
+                <div className="flex justify-between text-[11px] text-zinc-500 mt-1.5">
+                  <span>{stats.solvedCount}/{stats.totalProblems} solved</span>
+                  <span>{stats.overallPct}%</span>
+                </div>
+              </div>
+              <div className="flex items-center justify-between text-xs text-zinc-400 px-1">
+                <span className="flex items-center gap-1.5">
+                  <LucideIcon name="flame" className="w-3.5 h-3.5 text-amber-400" />
+                  {stats.streak} day streak
+                </span>
+                <span className="text-zinc-500">Day {currentChallengeDay}/60</span>
+              </div>
+            </div>
+          </aside>
+
+          {/* Main Content */}
+          <main className="flex-1 md:pl-64 pb-20 md:pb-8">
+            <header className="md:hidden sticky top-0 z-30 bg-[#0A0A0B]/95 backdrop-blur border-b border-zinc-800/80 px-4 py-3 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <LucideIcon name="code-2" className="w-5 h-5 text-indigo-400" />
+                <span className="font-semibold text-sm">DSA Mastery</span>
+              </div>
+              <div className="flex items-center gap-2 text-xs">
+                <span className="px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-amber-400 flex items-center gap-1">
+                  <LucideIcon name="flame" className="w-3 h-3" /> {stats.streak}
+                </span>
+                <span className="px-2 py-0.5 rounded bg-indigo-500/15 border border-indigo-500/30 text-indigo-300">{daysRemaining}d left</span>
+              </div>
+            </header>
+
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+              {stats.behindCount > 0 && activeTab === 'dashboard' && (
+                <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-start gap-3">
+                    <LucideIcon name="alert-triangle" className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+                    <div>
+                      <h3 className="text-sm font-medium text-amber-300">Catch-up Alert: You are {stats.behindCount} day(s) behind pace</h3>
+                      <p className="text-xs text-amber-200/80 mt-0.5">Realistic catch-up plan: Solve 4 problems/day for the next {stats.behindCount * 2} days to stay on track for March 1, 2027.</p>
+                    </div>
+                  </div>
+                  <button onClick={() => setActiveTab('calendar')} className="text-xs font-medium px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-500/30 shrink-0">View Missed Days</button>
+                </div>
+              )}
+
+              {/* DASHBOARD */}
+              {activeTab === 'dashboard' && (
+                <div className="space-y-6">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#111113] border border-zinc-800/80 rounded-xl p-5">
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-xs font-semibold uppercase tracking-wider text-indigo-400">Day {selectedDay.day} of 60</span>
+                        <span className="text-zinc-600">•</span>
+                        <span className="text-xs text-zinc-400">{formatDateShort(getDateForDay(selectedDay.day))}, 2027</span>
+                        <span className={`text-[11px] px-2 py-0.5 rounded-full border font-medium ${statusBadgeClass(selectedDayMeta.status)}`}>{selectedDayMeta.status}</span>
+                      </div>
+                      <h2 className="text-xl sm:text-2xl font-semibold text-white tracking-tight">{selectedDay.topic}</h2>
+                      <p className="text-xs sm:text-sm text-zinc-400">Stage: <span className="text-zinc-200">{selectedDay.stage}</span> • Concepts: {selectedDay.concepts}</p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button onClick={() => setSelectedDayNum((d) => Math.max(1, d - 1))} disabled={selectedDayNum === 1} className="p-2 rounded-lg bg-zinc-900 border border-zinc-800 hover:border-zinc-700 disabled:opacity-40"><LucideIcon name="chevron-left" /></button>
+                      <button onClick={() => setSelectedDayNum(currentChallengeDay)} className="px-3 py-2 rounded-lg bg-zinc-900 border border-zinc-800 hover:border-zinc-700 text-xs font-medium">Today</button>
+                      <button onClick={() => setSelectedDayNum((d) => Math.min(60, d + 1))} disabled={selectedDayNum === 60} className="p-2 rounded-lg bg-zinc-900 border border-zinc-800 hover:border-zinc-700 disabled:opacity-40"><LucideIcon name="chevron-right" /></button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                    <div className="bg-[#111113] border border-zinc-800/80 rounded-xl p-4">
+                      <span className="text-xs text-zinc-400">Daily Progress</span>
+                      <div className="mt-1 flex items-baseline justify-between">
+                        <span className="text-2xl font-semibold text-white">{selectedDayMeta.pct}%</span>
+                        <span className="text-xs text-zinc-500">{selectedDayMeta.pDone}/{selectedDayMeta.pTotal} probs</span>
+                      </div>
+                      <div className="w-full h-1.5 bg-zinc-800 rounded-full mt-3 overflow-hidden"><div className="h-full bg-emerald-500 transition-all" style={{ width: `${selectedDayMeta.pct}%` }} /></div>
+                    </div>
+                    <div className="bg-[#111113] border border-zinc-800/80 rounded-xl p-4">
+                      <span className="text-xs text-zinc-400">Overall Solved</span>
+                      <div className="mt-1 flex items-baseline gap-1.5">
+                        <span className="text-2xl font-semibold text-white">{stats.solvedCount}</span>
+                        <span className="text-xs text-zinc-500">/ {stats.totalProblems}</span>
+                      </div>
+                      <p className="text-[11px] text-zinc-500 mt-2">{stats.remaining} remaining to goal</p>
+                    </div>
+                    <div className="bg-[#111113] border border-zinc-800/80 rounded-xl p-4">
+                      <span className="text-xs text-zinc-400">Study Hours Today</span>
+                      <div className="mt-1 flex items-center gap-2">
+                        <input type="number" step="0.5" min="0" max="12" value={selectedDay.studyHours} onChange={(e) => updateDayStudyHours(selectedDay.day, e.target.value)} className="w-20 bg-zinc-900 border border-zinc-700 rounded-md px-2 py-1 text-lg font-semibold text-white focus:outline-none focus:border-indigo-500" />
+                        <span className="text-xs text-zinc-500">/ 3.5h</span>
+                      </div>
+                    </div>
+                    <div className="bg-[#111113] border border-zinc-800/80 rounded-xl p-4">
+                      <span className="text-xs text-zinc-400">Revision Queue</span>
+                      <div className="mt-1 flex items-baseline gap-2">
+                        <span className="text-2xl font-semibold text-rose-400">{stats.overdueRevisions.length + stats.dueTodayRevisions.length}</span>
+                        <span className="text-xs text-zinc-500">due now</span>
+                      </div>
+                      <button onClick={() => setActiveTab('revisions')} className="text-[11px] text-indigo-400 hover:underline mt-2">Open queue →</button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div className="lg:col-span-2 space-y-5">
+                      <div className="bg-[#111113] border border-zinc-800/80 rounded-xl p-5">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                          <div className="flex items-start gap-3">
+                            <div className="w-10 h-10 rounded-lg bg-rose-500/15 border border-rose-500/30 flex items-center justify-center shrink-0">
+                              <LucideIcon name="play" className="w-4 h-4 text-rose-400" />
+                            </div>
+                            <div>
+                              <span className="text-[11px] uppercase tracking-wider text-zinc-500">Rising Brain Lecture</span>
+                              <h3 className="text-sm font-medium text-white">{selectedDay.lecture.title}</h3>
+                              <p className="text-xs text-zinc-400 mt-0.5">{selectedDay.revisionTask}</p>
+                            </div>
+                          </div>
+                          <a href={selectedDay.lecture.url} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-medium text-white shrink-0">
+                            Watch <LucideIcon name="external-link" className="w-3.5 h-3.5" />
+                          </a>
+                        </div>
+
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-4 pt-4 border-t border-zinc-800/80">
+                          {[
+                            { key: 'videoDone', label: 'Video Done' },
+                            { key: 'notesDone', label: 'Notes Written' },
+                            { key: 'revisionDone', label: 'Revision Done' },
+                            { key: 'dayCompleted', label: 'Complete Day' },
+                          ].map((item) => {
+                            const checked = selectedDay[item.key];
+                            return (
+                              <button key={item.key} onClick={() => toggleDayField(selectedDay.day, item.key)} className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-xs font-medium transition-colors ${checked ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300' : 'bg-zinc-900/70 border-zinc-800 text-zinc-400 hover:text-zinc-200'}`}>
+                                <LucideIcon name={checked ? 'check-circle-2' : 'circle'} className={`w-4 h-4 ${checked ? 'text-emerald-400' : ''}`} />
+                                {item.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <div className="bg-[#111113] border border-zinc-800/80 rounded-xl p-5">
+                        <div className="flex items-center justify-between mb-4">
+                          <h3 className="text-sm font-semibold text-white flex items-center gap-2">
+                            <LucideIcon name="target" className="w-4 h-4 text-indigo-400" />
+                            Today's 3 Problem Slots
+                          </h3>
+                          <span className="text-xs text-zinc-500">{selectedDay.difficultyDist}</span>
+                        </div>
+                        <div className="space-y-3">
+                          {selectedDayProblems.map((prob, idx) => (
+                            <div key={prob.id} className={`p-3.5 rounded-lg border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${prob.solved ? 'bg-emerald-500/5 border-emerald-500/25' : 'bg-zinc-900/60 border-zinc-800 hover:border-zinc-700'}`}>
+                              <div className="flex items-start gap-3">
+                                <button onClick={() => toggleProblemSolved(prob.id)} className="mt-0.5 shrink-0">
+                                  <LucideIcon name={prob.solved ? 'check-circle-2' : 'circle'} className={`w-5 h-5 ${prob.solved ? 'text-emerald-400' : 'text-zinc-500'}`} />
+                                </button>
+                                <div>
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <span className="text-xs text-zinc-500">#{idx + 1}</span>
+                                    <span className={`text-sm font-medium ${prob.solved ? 'line-through text-zinc-400' : 'text-white'}`}>{prob.title}</span>
+                                    <span className={`text-[10px] px-1.5 py-0.5 rounded border font-medium ${diffBadgeClass(prob.difficulty)}`}>{prob.difficulty}</span>
+                                  </div>
+                                  <div className="text-[11px] text-zinc-500 mt-1 flex items-center gap-2">
+                                    <span>{prob.platform}</span><span>•</span><span>{prob.timeComplexity}</span>
+                                    {prob.nextRevisionDate && <><span>•</span><span className="text-indigo-400">Next rev: {prob.nextRevisionDate}</span></>}
+                                  </div>
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-2 pl-8 sm:pl-0 shrink-0">
+                                <button onClick={() => setEditingProblem(prob)} className="px-2.5 py-1.5 rounded-md bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-200">Notes / Code</button>
+                                <a href={prob.url} target="_blank" rel="noreferrer" className="p-1.5 rounded-md bg-zinc-800 hover:bg-zinc-700 text-zinc-300"><LucideIcon name="external-link" className="w-3.5 h-3.5" /></a>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="bg-[#111113] border border-zinc-800/80 rounded-xl p-5 h-fit">
+                      <div className="flex items-center justify-between mb-4">
+                        <h3 className="text-sm font-semibold text-white flex items-center gap-2">
+                          <LucideIcon name="clock" className="w-4 h-4 text-amber-400" />
+                          Daily Timetable
+                        </h3>
+                        <button onClick={() => setEditingTimetable(!editingTimetable)} className="text-xs text-indigo-400 hover:underline">{editingTimetable ? 'Done' : 'Customize'}</button>
+                      </div>
+                      <div className="space-y-3">
+                        {data.timetable.map((slot) => (
+                          <div key={slot.id} className="bg-zinc-900/70 border border-zinc-800 rounded-lg p-3">
+                            {editingTimetable ? (
+                              <div className="space-y-2">
+                                <input type="text" value={slot.label} onChange={(e) => setData((prev) => ({ ...prev, timetable: prev.timetable.map((t) => (t.id === slot.id ? { ...t, label: e.target.value } : t)) }))} className="w-full bg-zinc-950 border border-zinc-700 rounded px-2 py-1 text-xs text-white" />
+                                <div className="flex items-center gap-2">
+                                  <input type="number" value={slot.minutes} onChange={(e) => setData((prev) => ({ ...prev, timetable: prev.timetable.map((t) => (t.id === slot.id ? { ...t, minutes: parseInt(e.target.value, 10) || 0 } : t)) }))} className="w-20 bg-zinc-950 border border-zinc-700 rounded px-2 py-1 text-xs text-white" />
+                                  <span className="text-xs text-zinc-500">minutes</span>
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-xs text-zinc-200">{slot.label}</span>
+                                <span className="text-xs font-semibold text-indigo-400 shrink-0">{slot.minutes}m</span>
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                      <div className="mt-4 pt-3 border-t border-zinc-800 flex items-center justify-between text-xs">
+                        <span className="text-zinc-400">Total Planned</span>
+                        <span className="font-semibold text-white">{(data.timetable.reduce((a, b) => a + b.minutes, 0) / 60).toFixed(2)} hours</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* CALENDAR */}
+              {activeTab === 'calendar' && (
+                <div className="space-y-5">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <h2 className="text-xl font-semibold text-white">60-Day Learning Schedule</h2>
+                      <p className="text-xs text-zinc-400">1 January 2027 – 1 March 2027 • 9 Stages • 180 Core Problems</p>
+                    </div>
+                    <select value={calendarStageFilter} onChange={(e) => setCalendarStageFilter(e.target.value)} className="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-xs text-zinc-200">
+                      <option value="All">All 9 Stages (Days 1–60)</option>
+                      {STAGES.map((st) => <option key={st.name} value={st.name}>Days {st.range[0]}–{st.range[1]}: {st.name}</option>)}
+                    </select>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {data.days.filter((d) => calendarStageFilter === 'All' || d.stage === calendarStageFilter).map((d) => {
+                      const meta = getDayProgress(d);
+                      return (
+                        <div key={d.day} className="bg-[#111113] border border-zinc-800/80 hover:border-zinc-700 rounded-xl p-4 flex flex-col justify-between">
+                          <div>
+                            <div className="flex items-center justify-between gap-2 mb-2">
+                              <span className="text-xs font-semibold text-indigo-400">Day {d.day} • {formatDateShort(getDateForDay(d.day))}</span>
+                              <span className={`text-[10px] px-2 py-0.5 rounded-full border ${statusBadgeClass(meta.status)}`}>{meta.status}</span>
+                            </div>
+                            <h3 className="text-sm font-semibold text-white mb-1">{d.topic}</h3>
+                            <p className="text-[11px] text-zinc-400 line-clamp-2 mb-3">{d.concepts}</p>
+                          </div>
+                          <div className="space-y-2.5 pt-3 border-t border-zinc-800/80">
+                            <div className="flex items-center justify-between text-[11px] text-zinc-500"><span>{d.difficultyDist}</span><span>{meta.pDone}/{meta.pTotal} solved</span></div>
+                            <div className="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden"><div className="h-full bg-emerald-500" style={{ width: `${meta.pct}%` }} /></div>
+                            <div className="flex items-center justify-between gap-2">
+                              <button onClick={() => { setSelectedDayNum(d.day); setActiveTab('dashboard'); }} className="flex-1 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-medium text-white">Open Day</button>
+                              <button onClick={() => toggleDayField(d.day, 'dayCompleted')} className={`p-1.5 rounded-lg border ${d.dayCompleted ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-400' : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200'}`}><LucideIcon name="check" className="w-4 h-4" /></button>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* PROBLEMS */}
+              {activeTab === 'problems' && (
+                <div className="space-y-5">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <h2 className="text-xl font-semibold text-white">Problem Database</h2>
+                      <p className="text-xs text-zinc-400">{data.problems.length} problems • Full Python 3.13 notes & CRUD</p>
+                    </div>
+                    <button onClick={() => setEditingProblem('new')} className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-medium text-white">
+                      <LucideIcon name="plus" className="w-4 h-4" /> Add Problem
+                    </button>
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row gap-3">
+                    <div className="relative flex-1">
+                      <LucideIcon name="search" className="w-4 h-4 text-zinc-500 absolute left-3 top-2.5" />
+                      <input type="text" placeholder="Search problem title or topic..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="w-full pl-9 pr-3 py-2 bg-zinc-900 border border-zinc-800 rounded-lg text-xs text-white focus:outline-none focus:border-indigo-500" />
+                    </div>
+                    <select value={filterTopic} onChange={(e) => setFilterTopic(e.target.value)} className="bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-200">
+                      <option value="All">All Topics</option>
+                      {STAGES.map((st) => <option key={st.short} value={st.short}>{st.short}</option>)}
+                    </select>
+                    <select value={filterDifficulty} onChange={(e) => setFilterDifficulty(e.target.value)} className="bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-200">
+                      <option value="All">All Difficulties</option>
+                      <option value="Easy">Easy</option><option value="Medium">Medium</option><option value="Hard">Hard</option>
+                    </select>
+                  </div>
+
+                  <div className="bg-[#111113] border border-zinc-800/80 rounded-xl overflow-hidden">
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-xs">
+                        <thead className="bg-zinc-900/90 text-zinc-400 border-b border-zinc-800">
+                          <tr>
+                            <th className="py-3 px-4 w-10">Done</th>
+                            <th className="py-3 px-4">Problem</th>
+                            <th className="py-3 px-4 hidden sm:table-cell">Topic</th>
+                            <th className="py-3 px-4">Difficulty</th>
+                            <th className="py-3 px-4 hidden md:table-cell">Complexity</th>
+                            <th className="py-3 px-4 text-right">Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-zinc-800/70">
+                          {filteredProblems.slice(0, 60).map((p) => (
+                            <tr key={p.id} className="hover:bg-zinc-900/50">
+                              <td className="py-3 px-4"><button onClick={() => toggleProblemSolved(p.id)}><LucideIcon name={p.solved ? 'check-circle-2' : 'circle'} className={`w-4 h-4 ${p.solved ? 'text-emerald-400' : 'text-zinc-600'}`} /></button></td>
+                              <td className="py-3 px-4"><div className="font-medium text-zinc-100">{p.title}</div><div className="text-[11px] text-zinc-500">Day {p.day} • {p.platform}</div></td>
+                              <td className="py-3 px-4 hidden sm:table-cell text-zinc-400">{p.topic}</td>
+                              <td className="py-3 px-4"><span className={`px-2 py-0.5 rounded border text-[10px] font-medium ${diffBadgeClass(p.difficulty)}`}>{p.difficulty}</span></td>
+                              <td className="py-3 px-4 hidden md:table-cell text-zinc-400 font-mono text-[11px]">{p.timeComplexity} / {p.spaceComplexity}</td>
+                              <td className="py-3 px-4 text-right">
+                                <div className="inline-flex items-center gap-1.5">
+                                  <button onClick={() => setEditingProblem(p)} className="p-1.5 rounded hover:bg-zinc-800 text-zinc-400 hover:text-white"><LucideIcon name="edit-3" className="w-3.5 h-3.5" /></button>
+                                  <a href={p.url} target="_blank" rel="noreferrer" className="p-1.5 rounded hover:bg-zinc-800 text-zinc-400 hover:text-white"><LucideIcon name="external-link" className="w-3.5 h-3.5" /></a>
+                                  <button onClick={() => deleteProblem(p.id)} className="p-1.5 rounded hover:bg-rose-500/20 text-zinc-500 hover:text-rose-400"><LucideIcon name="trash-2" className="w-3.5 h-3.5" /></button>
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* REVISIONS */}
+              {activeTab === 'revisions' && (
+                <div className="space-y-6">
+                  <div>
+                    <h2 className="text-xl font-semibold text-white">Spaced Repetition Engine</h2>
+                    <p className="text-xs text-zinc-400">Auto-scheduled intervals: Day 1 → Day 3 → Day 7 → Day 14 → Day 30</p>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div className="bg-[#111113] border border-rose-500/30 rounded-xl p-4"><span className="text-xs text-rose-400">Overdue</span><div className="text-2xl font-semibold text-white mt-1">{stats.overdueRevisions.length}</div></div>
+                    <div className="bg-[#111113] border border-amber-500/30 rounded-xl p-4"><span className="text-xs text-amber-400">Due Today</span><div className="text-2xl font-semibold text-white mt-1">{stats.dueTodayRevisions.length}</div></div>
+                    <div className="bg-[#111113] border border-emerald-500/30 rounded-xl p-4"><span className="text-xs text-emerald-400">Mastered (Day 30+)</span><div className="text-2xl font-semibold text-white mt-1">{stats.masteredCount}</div></div>
+                  </div>
+                  <div className="bg-[#111113] border border-zinc-800/80 rounded-xl p-5">
+                    <h3 className="text-sm font-semibold text-white mb-4">Revision Queue</h3>
+                    {stats.overdueRevisions.length === 0 && stats.dueTodayRevisions.length === 0 ? (
+                      <div className="text-center py-8 text-zinc-500 text-sm">All caught up! Solve problems in Daily Focus to automatically schedule Day 1/3/7/14/30 revisions.</div>
+                    ) : (
+                      <div className="space-y-3">
+                        {[...stats.overdueRevisions, ...stats.dueTodayRevisions].map((p) => (
+                          <div key={p.id} className="p-3.5 rounded-lg bg-zinc-900/70 border border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div>
+                              <div className="flex items-center gap-2">
+                                <span className="text-sm font-medium text-white">{p.title}</span>
+                                <span className={`text-[10px] px-1.5 py-0.5 rounded border ${diffBadgeClass(p.difficulty)}`}>{p.difficulty}</span>
+                                <span className="text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">Stage: Day {p.revisionStage}</span>
+                              </div>
+                              <p className="text-[11px] text-zinc-500 mt-1">Scheduled: {p.nextRevisionDate} • Attempts: {p.attempts}</p>
+                            </div>
+                            <div className="flex items-center gap-2 shrink-0">
+                              <button onClick={() => markProblemDifficult(p.id)} className="px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 text-xs font-medium">Difficult (Reset)</button>
+                              <button onClick={() => markRevisionDone(p.id)} className="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30 text-xs font-medium">Mark Reviewed</button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* ANALYTICS */}
+              {activeTab === 'analytics' && (
+                <div className="space-y-6">
+                  <div>
+                    <h2 className="text-xl font-semibold text-white">60-Day Progress Analytics</h2>
+                    <p className="text-xs text-zinc-400">Live metrics calculated from your saved progress</p>
+                  </div>
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div className="bg-[#111113] border border-zinc-800/80 rounded-xl p-4"><span className="text-xs text-zinc-400">Completion</span><div className="text-2xl font-semibold text-white mt-1">{stats.overallPct}%</div><p className="text-[11px] text-zinc-500 mt-1">{stats.solvedCount} / {stats.totalProblems} solved</p></div>
+                    <div className="bg-[#111113] border border-zinc-800/80 rounded-xl p-4"><span className="text-xs text-zinc-400">Daily Streak</span><div className="text-2xl font-semibold text-amber-400 mt-1">{stats.streak} days</div><p className="text-[11px] text-zinc-500 mt-1">{stats.completedDays} days fully checked</p></div>
+                    <div className="bg-[#111113] border border-zinc-800/80 rounded-xl p-4"><span className="text-xs text-zinc-400">Study Hours</span><div className="text-2xl font-semibold text-indigo-400 mt-1">{stats.totalStudyHours.toFixed(1)}h</div><p className="text-[11px] text-zinc-500 mt-1">Target: {stats.targetStudyHours.toFixed(1)}h</p></div>
+                    <div className="bg-[#111113] border border-zinc-800/80 rounded-xl p-4"><span className="text-xs text-zinc-400">Days Left</span><div className="text-2xl font-semibold text-white mt-1">{daysRemaining}</div><p className="text-[11px] text-zinc-500 mt-1">Deadline: 1 Mar 2027</p></div>
+                  </div>
+                  <div className="bg-[#111113] border border-zinc-800/80 rounded-xl p-5">
+                    <div className="flex items-center justify-between mb-4"><h3 className="text-sm font-semibold text-white">60-Day Contribution Heatmap</h3><span className="text-[11px] text-zinc-500">1 Jan → 1 Mar 2027</span></div>
+                    <div className="grid grid-cols-10 sm:grid-cols-15 md:grid-cols-20 gap-1.5">
+                      {data.days.map((d) => {
+                        const meta = getDayProgress(d);
+                        let cellClass = 'bg-zinc-900 border-zinc-800';
+                        if (meta.pct >= 100 || d.dayCompleted) cellClass = 'bg-emerald-500 border-emerald-400';
+                        else if (meta.pct >= 60) cellClass = 'bg-emerald-600/80 border-emerald-500/60';
+                        else if (meta.pct >= 30) cellClass = 'bg-emerald-800/80 border-emerald-700';
+                        else if (meta.pct > 0) cellClass = 'bg-emerald-950 border-emerald-800';
+                        return <button key={d.day} onClick={() => { setSelectedDayNum(d.day); setActiveTab('dashboard'); }} title={`Day ${d.day}: ${meta.pct}%`} className={`aspect-square rounded border text-[9px] flex items-center justify-center text-white/70 hover:scale-105 transition-transform ${cellClass}`}>{d.day}</button>;
+                      })}
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div className="bg-[#111113] border border-zinc-800/80 rounded-xl p-5 space-y-4">
+                      <h3 className="text-sm font-semibold text-white">Difficulty Distribution</h3>
+                      {[{ label: 'Easy', color: 'bg-emerald-500', count: stats.diffCounts.Easy, total: stats.diffTotals.Easy }, { label: 'Medium', color: 'bg-amber-500', count: stats.diffCounts.Medium, total: stats.diffTotals.Medium }, { label: 'Hard', color: 'bg-rose-500', count: stats.diffCounts.Hard, total: stats.diffTotals.Hard }].map((item) => (
+                        <div key={item.label} className="space-y-1.5">
+                          <div className="flex justify-between text-xs"><span className="text-zinc-300">{item.label}</span><span className="text-zinc-400">{item.count} / {item.total}</span></div>
+                          <div className="w-full h-2 bg-zinc-800 rounded-full overflow-hidden"><div className={`h-full ${item.color}`} style={{ width: `${item.total ? (item.count / item.total) * 100 : 0}%` }} /></div>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="bg-[#111113] border border-zinc-800/80 rounded-xl p-5 space-y-3">
+                      <h3 className="text-sm font-semibold text-white">Topic Completion</h3>
+                      {stats.topicProgress.map((t) => (
+                        <div key={t.name} className="space-y-1">
+                          <div className="flex justify-between text-xs"><span className="text-zinc-300">{t.name}</span><span className="text-zinc-500">{t.solved}/{t.total} ({t.pct}%)</span></div>
+                          <div className="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden"><div className="h-full bg-indigo-500" style={{ width: `${t.pct}%` }} /></div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* PLACEMENT */}
+              {activeTab === 'placement' && (
+                <div className="space-y-6">
+                  <div>
+                    <h2 className="text-xl font-semibold text-white">Placement Preparation Hub</h2>
+                    <p className="text-xs text-zinc-400">Infosys prep, high-frequency patterns, timed coding test & Python 3.13 Q&A</p>
+                  </div>
+                  <div className="bg-[#111113] border border-zinc-800/80 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-lg bg-indigo-500/20 border border-indigo-500/40 flex items-center justify-center"><LucideIcon name="timer" className="w-5 h-5 text-indigo-400" /></div>
+                      <div>
+                        <h3 className="text-sm font-semibold text-white">90-Minute Coding Assessment Timer</h3>
+                        <p className="text-xs text-zinc-400">Simulate Infosys / fresher coding rounds (1 Easy + 2 Medium)</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <span className="font-mono text-2xl font-semibold text-white">{formatTimer(timerSeconds)}</span>
+                      <button onClick={() => setTimerRunning((r) => !r)} className="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-medium text-white">{timerRunning ? 'Pause' : 'Start'}</button>
+                      <button onClick={() => { setTimerRunning(false); setTimerSeconds(90 * 60); }} className="p-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300"><LucideIcon name="rotate-ccw" className="w-4 h-4" /></button>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div className="bg-[#111113] border border-zinc-800/80 rounded-xl p-5 space-y-3">
+                      <h3 className="text-sm font-semibold text-white flex items-center gap-2"><LucideIcon name="sparkles" className="w-4 h-4 text-amber-400" />Infosys SP / DSE & Fresher Focus</h3>
+                      <ul className="space-y-2 text-xs text-zinc-300 list-disc pl-4">
+                        <li>Master Greedy + Sorting (minimum operations, interval scheduling).</li>
+                        <li>Be fast with 1D/2D DP (Knapsack, Coin Change, LIS, Grid paths).</li>
+                        <li>Practice clean Python I/O with <code className="text-indigo-300">sys.stdin.read().split()</code>.</li>
+                        <li>Focus on edge cases: empty arrays, single elements, negative numbers.</li>
+                      </ul>
+                    </div>
+                    <div className="bg-[#111113] border border-zinc-800/80 rounded-xl p-5 space-y-3">
+                      <h3 className="text-sm font-semibold text-white flex items-center gap-2"><LucideIcon name="book-open" className="w-4 h-4 text-emerald-400" />Python 3.13 Interview Essentials</h3>
+                      <ul className="space-y-2 text-xs text-zinc-300 list-disc pl-4">
+                        <li>Use <code className="text-emerald-300">collections.deque</code> for O(1) BFS queue operations.</li>
+                        <li>Use <code className="text-emerald-300">heapq</code> (min-heap); negate values for max-heap.</li>
+                        <li>Know Timsort time complexity: O(n log n) worst, O(n) best.</li>
+                        <li>Avoid string concatenation in loops — use a list and <code className="text-emerald-300">''.join()</code>.</li>
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </main>
+
+          {/* Mobile Bottom Navigation */}
+          <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#0F0F11]/95 backdrop-blur border-t border-zinc-800 flex justify-around py-2">
+            {navItems.map((item) => {
+              const active = activeTab === item.id;
+              return (
+                <button key={item.id} onClick={() => setActiveTab(item.id)} className={`flex flex-col items-center gap-0.5 px-2 py-1 text-[10px] ${active ? 'text-indigo-400' : 'text-zinc-500'}`}>
+                  <LucideIcon name={item.icon} className="w-4 h-4" />
+                  <span>{item.label.split(' ')[0]}</span>
+                </button>
+              );
+            })}
+          </nav>
+
+          {editingProblem && (
+            <ProblemModal initial={editingProblem === 'new' ? null : editingProblem} onClose={() => setEditingProblem(null)} onSave={saveProblem} />
+          )}
         </div>
-      </div>
-    </div>
-  );
-}
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
