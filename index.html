@@ -61,6 +61,7 @@
     const END_DATE = new Date('2027-03-01T00:00:00');
     const TOTAL_DAYS = 60;
     const STORAGE_KEY = 'dsa_mastery_60_v1';
+    const PATTERN_SHEET_KEY = 'dsa_mastery_rb_patterns_v1';
 
     const RISING_BRAIN_LINKS = {
       arraysPlaylist: { title: 'Arrays | DSA (Playlist)', url: 'https://www.youtube.com/playlist?list=PLvNVexrplJJy-eQ3PNGlfRN2IvC9VE_Zz' },
@@ -81,6 +82,246 @@
       houseRobber: { title: 'House Robber | Recursion to Space Optimized DP', url: 'https://www.youtube.com/watch?v=idWdpkTrhAQ' },
     };
 
+    // Real RisingBrain Pattern-Wise Sheet (https://risingbrain.org/sheet/pattern-wise-sheet)
+    const RISING_BRAIN_PATTERNS = [
+      {
+        topic: 'Array',
+        lecture: RISING_BRAIN_LINKS.arrayPatterns,
+        patterns: [
+          {
+            name: 'Two-Pointer',
+            clue: 'Problem involves pairs, sorted arrays, triplets, or opposite-end traversal.',
+            problems: ['Two Sum II', '3Sum', 'Sort Colors', 'Move Zeroes', 'Container With Most Water', 'Trapping Rain Water'],
+          },
+          {
+            name: 'Sliding Window',
+            clue: 'Window of size k, longest, shortest, or at most K.',
+            problems: ['Maximum Sum Subarray of Size K', 'Max Consecutive Ones', 'Max Consecutive Ones III', 'Subarray Product Less Than K', 'Sliding Window Maximum', 'Subarray with k distinct integers', 'Fruits Into Baskets', 'Minimum Size Subarray Sum'],
+          },
+          {
+            name: 'Prefix Sum',
+            clue: 'Range sum, subarray sum, cumulative sum, or prefix queries.',
+            problems: ['Subarray Sum Equals K', 'Matrix Block Sum', 'Product of Array Except Self', 'Continuous Subarray Sum', 'Subarray Sum Divisible by K', 'Find Pivot Index'],
+          },
+          {
+            name: "Kadane's Algorithm",
+            clue: 'Maximum/minimum sum or product of a contiguous subarray.',
+            problems: ['Maximum Subarray', 'Maximum Product Subarray', 'Maximum Sum Circular Subarray', 'Maximum Absolute Sum of Any Subarray'],
+          },
+        ],
+      },
+      {
+        topic: 'Strings',
+        lecture: RISING_BRAIN_LINKS.stringPatterns,
+        patterns: [
+          {
+            name: 'Two-Pointer (Palindrome)',
+            clue: 'Palindrome checks, symmetric comparison, or reversing from both ends.',
+            problems: ['Reverse a String', 'Valid Palindrome', 'Valid Palindrome II', 'Longest Palindromic Substring', 'Palindromic Substrings'],
+          },
+          {
+            name: 'Sliding Window (String)',
+            clue: 'Longest, shortest, substring, at most K, or exactly K.',
+            problems: ['Find All Anagrams in a String', 'Longest Substring Without Repeating Characters', 'Longest Substring with K Uniques', 'Permutation in String', 'Minimum Window Substring', 'Substring with Concatenation of All Words'],
+          },
+        ],
+      },
+      {
+        topic: 'Binary Search',
+        lecture: RISING_BRAIN_LINKS.binarySearch,
+        patterns: [
+          {
+            name: 'Classic Binary Search',
+            clue: 'Sorted array or finding an element efficiently.',
+            problems: ['Binary Search', 'Sqrt(x)', 'Search Insert Position', 'Search in Rotated Sorted Array', 'Find Minimum in Rotated Sorted Array', 'Find Peak Element'],
+          },
+          {
+            name: 'Lower / Upper Bound',
+            clue: 'First/last occurrence, bounds, or index constraints.',
+            problems: ['Find First and Last Position of Element', 'Find kth rotation', 'Count Occurrences', 'Ceiling in a Sorted Array', 'Floor in a Sorted Array'],
+          },
+          {
+            name: 'Binary Search on Answers',
+            clue: 'Minimum/maximum feasible value or optimization over a range.',
+            problems: ['Koko Eating Bananas', 'Capacity To Ship Packages Within D Days', 'Min Speed to Arrive on Time', 'Aggressive Cows', 'Min Number of Days to Make m Bouquets', 'Magnetic Force Between Two Balls', 'Allocate Minimum Number of Pages', 'Split Array Largest Sum'],
+          },
+          {
+            name: 'Search in 2D Matrix',
+            clue: 'Row/column sorted matrix or kth smallest element.',
+            problems: ['Search a 2D Matrix', 'Search a 2D Matrix II', 'Kth Smallest Element in Sorted Matrix', 'Matrix Median'],
+          },
+        ],
+      },
+      {
+        topic: 'Queue',
+        lecture: RISING_BRAIN_LINKS.patternsPlaylist,
+        patterns: [
+          {
+            name: 'Queue Implementation & Circular Queue',
+            clue: 'FIFO operations and wrap-around in a fixed-size queue.',
+            problems: ['Design Circular Queue', 'Design Circular Deque', 'Implement Queue using Array'],
+          },
+          {
+            name: 'Queue Simulation / FIFO Processing',
+            clue: 'Elements processed in arrival order.',
+            problems: ['Time Needed to Buy Tickets', 'Find the Winner of the Circular Game', 'Josephus Problem'],
+          },
+        ],
+      },
+      {
+        topic: 'Stack',
+        lecture: RISING_BRAIN_LINKS.patternsPlaylist,
+        patterns: [
+          {
+            name: 'Monotonic Stack',
+            clue: 'Next greater/smaller element, spans, or trapping area.',
+            problems: ['Next Greater Element I', 'Next Greater Element II', 'Daily Temperatures', 'Online Stock Span', 'Largest Rectangle in Histogram', 'Maximal Rectangle', 'Asteroid Collision'],
+          },
+          {
+            name: 'Expression Evaluation',
+            clue: 'Arithmetic expressions, parentheses, or decoding strings.',
+            problems: ['Basic Calculator I', 'Basic Calculator II', 'Evaluate Reverse Polish Notation', 'Decode String'],
+          },
+          {
+            name: 'Stack Simulation / Undo',
+            clue: 'Undo, remove duplicates, or backspace operations.',
+            problems: ['Backspace String Compare', 'Remove All Adjacent Duplicates', 'Make the String Great', 'Minimum String Length After Removing Substrings'],
+          },
+          {
+            name: 'Parenthesis & Scoring',
+            clue: 'Balanced brackets, scoring, or generation.',
+            problems: ['Valid Parentheses', 'Minimum Add to Make Parentheses Valid', 'Longest Valid Parentheses', 'Score of Parentheses'],
+          },
+          {
+            name: 'Stack-Based Design',
+            clue: 'Designing custom stack/queue systems.',
+            problems: ['Min Stack', 'Max Stack', 'Implement Queue using Stacks', 'Implement Stack using Queues', 'Design Stack with Increment Operation'],
+          },
+          {
+            name: 'Stack + Greedy',
+            clue: 'Smallest/largest sequence or removing k elements.',
+            problems: ['Remove K Digits', 'Remove Duplicate Letters', 'Smallest Subsequence of Distinct Characters', 'Create Maximum Number', 'Minimum Remove to Make Valid Parentheses'],
+          },
+          {
+            name: 'Recursive Stack',
+            clue: 'Reverse/insert/delete recursively on a stack.',
+            problems: ['Reverse a Stack (Recursive)', 'Insert at Bottom of Stack', 'Delete Middle Element of Stack'],
+          },
+        ],
+      },
+      {
+        topic: 'Recursion',
+        lecture: RISING_BRAIN_LINKS.patternsPlaylist,
+        patterns: [
+          {
+            name: 'Linear Recursion',
+            clue: 'Single recursive call reducing the problem step-by-step.',
+            problems: ['Factorial of N', 'Print 1 to N / N to 1', 'Check Palindrome (Recursive)', 'Pow(x, n)'],
+          },
+          {
+            name: 'Non-Linear Recursion',
+            clue: 'Multiple recursive branches per step.',
+            problems: ['Fibonacci Number', 'Climbing Stairs', 'Unique Paths', 'House Robber'],
+          },
+          {
+            name: 'Divide & Conquer',
+            clue: 'Split into subproblems and combine results.',
+            problems: ['Merge Sort', 'Quick Sort', 'Binary Search (Recursive)', 'Power (x^n)', 'Median of Two Sorted Arrays'],
+          },
+          {
+            name: 'Subsequences',
+            clue: 'Subsets, combinations, or include/exclude choices.',
+            problems: ['Generate All Subsets', 'Subset Sum', 'Count Subsequences with Given Sum'],
+          },
+        ],
+      },
+      {
+        topic: 'Linked List',
+        lecture: RISING_BRAIN_LINKS.linkedListPlaylist,
+        patterns: [
+          {
+            name: 'Basic Operations',
+            clue: 'Insertion, deletion at head/tail/Nth, traversal.',
+            problems: ['Search in Linked List', 'Insert at Head / Tail / Nth', 'Delete Head / Tail / Nth', 'Design Linked List', 'Odd-Even Linked List', 'Intersection of Two Linked Lists'],
+          },
+          {
+            name: 'Fast & Slow Pointers',
+            clue: 'Cycle detection, loops, or middle node.',
+            problems: ['Middle of the Linked List', 'Linked List Cycle', 'Linked List Cycle II', 'Remove Nth Node From End'],
+          },
+          {
+            name: 'Reversal Pattern',
+            clue: 'Reverse entire list, partial list, or k-groups.',
+            problems: ['Reverse a Linked List', 'Reverse Linked List II', 'Palindrome Linked List', 'Maximum Twin Sum of a Linked List', 'Reverse Nodes in k-Group', 'Swap Nodes in Pairs', 'Rotate List'],
+          },
+          {
+            name: 'Merge / Sort',
+            clue: 'Merging sorted lists, sorting, or reordering.',
+            problems: ['Merge Two Sorted Lists', 'Merge K Sorted Lists', 'Sort List', 'Reorder List', 'Remove Duplicates from Sorted List', 'Remove Duplicates from Sorted List II', 'Partition List'],
+          },
+          {
+            name: 'LinkedList with Stack / HashMap',
+            clue: 'Backward traversal, carry logic, or random pointers.',
+            problems: ['Add Two Numbers', 'Add Two Numbers II', 'Next Greater Node in Linked List', 'Remove Nodes From Linked List', 'Copy List with Random Pointer'],
+          },
+        ],
+      },
+      {
+        topic: 'Doubly Linked List',
+        lecture: RISING_BRAIN_LINKS.linkedListPlaylist,
+        patterns: [
+          {
+            name: 'Basic DLL & Caching',
+            clue: 'Prev/next pointers and O(1) LRU/LFU caching.',
+            problems: ['Implement Doubly Linked List', 'Insert Node in DLL', 'Delete Node from DLL', 'Reverse Doubly Linked List', 'LRU Cache', 'LFU Cache'],
+          },
+          {
+            name: 'Merge / Sort / Flatten',
+            clue: 'Multi-level DLL or merging sorted DLLs.',
+            problems: ['Merge Two Sorted DLLs', 'Flatten Multilevel DLL', 'Convert DLL to Binary Tree'],
+          },
+        ],
+      },
+      {
+        topic: 'HashMap',
+        lecture: RISING_BRAIN_LINKS.patternsPlaylist,
+        patterns: [
+          {
+            name: 'Frequency Map / Counting',
+            clue: 'Frequency counts, duplicates, or top-k elements.',
+            problems: ['Majority Element', 'Top K Frequent Elements', 'Sort Characters By Frequency', 'Task Scheduler'],
+          },
+          {
+            name: 'Prefix-Sum with Map',
+            clue: 'Cumulative sums stored in a map for O(1) lookup.',
+            problems: ['Count Subarrays with Sum K'],
+          },
+        ],
+      },
+      {
+        topic: 'Binary Tree',
+        lecture: RISING_BRAIN_LINKS.treePatterns,
+        patterns: [
+          {
+            name: 'DFS Traversals',
+            clue: 'Recursive depth, path sums, and subtree checks.',
+            problems: ['Inorder Traversal', 'Preorder Traversal', 'Postorder Traversal', 'Same Tree', 'Symmetric Tree', 'Diameter of Binary Tree', 'Balanced Binary Tree', 'Maximum Depth of Binary Tree', 'Minimum Depth of Binary Tree', 'Subtree of Another Tree', 'Path Sum', 'Path Sum II', 'Path Sum III', 'Binary Tree Maximum Path Sum', 'Print All Nodes at Distance K', 'Boundary Traversal', 'Count Complete Tree Nodes'],
+          },
+          {
+            name: 'BFS / Level-Order',
+            clue: 'Level-by-level traversal, zigzag, and tree views.',
+            problems: ['Binary Tree Level Order Traversal', 'Binary Tree Zigzag Level Order Traversal', 'Average of Levels in Binary Tree', 'Binary Tree Right Side View', 'Cousins in Binary Tree', 'Populating Next Right Pointers', 'Left Side View', 'Vertical Order Traversal', 'Top View of a Binary Tree', 'Bottom View of a Binary Tree', 'Maximum Width of Binary Tree'],
+          },
+          {
+            name: 'Lowest Common Ancestor',
+            clue: 'Common ancestor or distance between two nodes.',
+            problems: ['Lowest Common Ancestor of Binary Tree', 'Lowest Common Ancestor of BST', 'Lowest Common Ancestor of Deepest Leaves'],
+          },
+        ],
+      },
+    ];
+
+    // Helper functions to format date offset from START_DATE
     const getDateForDay = (dayNum) => {
       const d = new Date(START_DATE);
       d.setDate(START_DATE.getDate() + (dayNum - 1));
@@ -92,16 +333,17 @@
 
     const formatISODate = (date) => date.toISOString().split('T')[0];
 
+    // 9 Stages covering all 60 days
     const STAGES = [
-      { range: [1, 7], name: 'Arrays & Time Complexity', short: 'Arrays' },
-      { range: [8, 14], name: 'Strings, Hashing & Two Pointers', short: 'Strings/Hash' },
-      { range: [15, 21], name: 'Sliding Window, Prefix Sums & Sorting', short: 'Window/Sort' },
-      { range: [22, 28], name: 'Binary Search, Recursion & Backtracking', short: 'BS/Recursion' },
-      { range: [29, 35], name: 'Linked Lists, Stacks & Queues', short: 'LL/Stack/Q' },
-      { range: [36, 42], name: 'Trees, BST & Heaps', short: 'Trees/Heaps' },
-      { range: [43, 49], name: 'Greedy Algorithms & Graphs', short: 'Greedy/Graph' },
-      { range: [50, 56], name: 'DP, Bit Manipulation & Misc', short: 'DP/Bits' },
-      { range: [57, 60], name: 'Full Revision, Mocks & Assessments', short: 'Mocks' },
+      { range: [1, 7], name: 'Arrays & Time Complexity', short: 'Arrays', color: 'emerald' },
+      { range: [8, 14], name: 'Strings, Hashing & Two Pointers', short: 'Strings/Hash', color: 'sky' },
+      { range: [15, 21], name: 'Sliding Window, Prefix Sums & Sorting', short: 'Window/Sort', color: 'indigo' },
+      { range: [22, 28], name: 'Binary Search, Recursion & Backtracking', short: 'BS/Recursion', color: 'violet' },
+      { range: [29, 35], name: 'Linked Lists, Stacks & Queues', short: 'LL/Stack/Q', color: 'amber' },
+      { range: [36, 42], name: 'Trees, BST & Heaps', short: 'Trees/Heaps', color: 'rose' },
+      { range: [43, 49], name: 'Greedy Algorithms & Graphs', short: 'Greedy/Graph', color: 'cyan' },
+      { range: [50, 56], name: 'DP, Bit Manipulation & Misc', short: 'DP/Bits', color: 'fuchsia' },
+      { range: [57, 60], name: 'Full Revision, Mocks & Assessments', short: 'Mocks', color: 'lime' },
     ];
 
     const RAW_DAYS = [
@@ -410,13 +652,40 @@
       const [timerSeconds, setTimerSeconds] = useState(90 * 60);
       const [timerRunning, setTimerRunning] = useState(false);
 
+      // RisingBrain Pattern-Wise Sheet Progress State
+      const [patternSolved, setPatternSolved] = useState(() => {
+        try {
+          const saved = localStorage.getItem(PATTERN_SHEET_KEY);
+          if (saved) return JSON.parse(saved);
+        } catch (e) {}
+        return {};
+      });
+      const [patternTopicFilter, setPatternTopicFilter] = useState('All');
+      const [patternSearch, setPatternSearch] = useState('');
+
       useEffect(() => {
         try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-        } catch (e) {
-          console.error('Failed to save state', e);
-        }
-      }, [data]);
+          localStorage.setItem(PATTERN_SHEET_KEY, JSON.stringify(patternSolved));
+        } catch (e) {}
+      }, [patternSolved]);
+
+      const togglePatternProblem = (key) => {
+        setPatternSolved((prev) => ({ ...prev, [key]: !prev[key] }));
+      };
+
+      const patternStats = useMemo(() => {
+        let total = 0;
+        let done = 0;
+        RISING_BRAIN_PATTERNS.forEach((t) => {
+          t.patterns.forEach((p) => {
+            p.problems.forEach((prob) => {
+              total++;
+              if (patternSolved[`${t.topic}::${p.name}::${prob}`]) done++;
+            });
+          });
+        });
+        return { total, done, pct: total ? Math.round((done / total) * 100) : 0 };
+      }, [patternSolved]);
 
       useEffect(() => {
         if (!timerRunning) return;
@@ -624,6 +893,7 @@
       const navItems = [
         { id: 'dashboard', label: 'Daily Focus', icon: 'layout-dashboard' },
         { id: 'calendar', label: '60-Day Plan', icon: 'calendar' },
+        { id: 'patterns', label: 'Pattern Sheet', icon: 'layers', badge: `${patternStats.done}/${patternStats.total}` },
         { id: 'problems', label: 'Problems', icon: 'database' },
         { id: 'revisions', label: 'Revisions', icon: 'refresh-cw', badge: stats.overdueRevisions.length + stats.dueTodayRevisions.length },
         { id: 'analytics', label: 'Analytics', icon: 'bar-chart-3' },
@@ -1092,6 +1362,138 @@
               )}
 
               {/* PLACEMENT */}
+              {activeTab === 'patterns' && (
+                <div className="space-y-6">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#111113] border border-zinc-800/80 rounded-xl p-5">
+                    <div>
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className="text-xs font-semibold uppercase tracking-wider text-indigo-400">RisingBrain Official Sheet</span>
+                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                          {patternStats.done} / {patternStats.total} solved ({patternStats.pct}%)
+                        </span>
+                      </div>
+                      <h2 className="text-xl font-semibold text-white">Pattern-Wise DSA Sheet</h2>
+                      <p className="text-xs text-zinc-400 mt-0.5">Learn patterns, not just problems — synced with RisingBrain YouTube lectures.</p>
+                    </div>
+                    <a
+                      href="https://risingbrain.org/sheet/pattern-wise-sheet"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-medium text-white shrink-0"
+                    >
+                      Open RisingBrain Sheet <LucideIcon name="external-link" className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
+
+                  <div className="w-full h-2 bg-zinc-900 rounded-full overflow-hidden border border-zinc-800">
+                    <div className="h-full bg-indigo-500 transition-all" style={{ width: `${patternStats.pct}%` }} />
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row gap-3">
+                    <div className="relative flex-1">
+                      <LucideIcon name="search" className="w-4 h-4 text-zinc-500 absolute left-3 top-2.5" />
+                      <input
+                        type="text"
+                        placeholder="Search pattern or problem name..."
+                        value={patternSearch}
+                        onChange={(e) => setPatternSearch(e.target.value)}
+                        className="w-full pl-9 pr-3 py-2 bg-zinc-900 border border-zinc-800 rounded-lg text-xs text-white focus:outline-none focus:border-indigo-500"
+                      />
+                    </div>
+                    <select
+                      value={patternTopicFilter}
+                      onChange={(e) => setPatternTopicFilter(e.target.value)}
+                      className="bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-200"
+                    >
+                      <option value="All">All Topics ({RISING_BRAIN_PATTERNS.length})</option>
+                      {RISING_BRAIN_PATTERNS.map((t) => (
+                        <option key={t.topic} value={t.topic}>{t.topic}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="space-y-6">
+                    {RISING_BRAIN_PATTERNS
+                      .filter((t) => patternTopicFilter === 'All' || t.topic === patternTopicFilter)
+                      .map((topicObj) => {
+                        const filteredSubPatterns = topicObj.patterns
+                          .map((pat) => ({
+                            ...pat,
+                            problems: pat.problems.filter((prob) => {
+                              const q = patternSearch.toLowerCase();
+                              return !q || prob.toLowerCase().includes(q) || pat.name.toLowerCase().includes(q) || topicObj.topic.toLowerCase().includes(q);
+                            }),
+                          }))
+                          .filter((pat) => pat.problems.length > 0);
+                        if (filteredSubPatterns.length === 0) return null;
+
+                        return (
+                          <div key={topicObj.topic} className="bg-[#111113] border border-zinc-800/80 rounded-xl p-5 space-y-4">
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-zinc-800/80 pb-3">
+                              <h3 className="text-base font-semibold text-white">{topicObj.topic}</h3>
+                              <a
+                                href={topicObj.lecture.url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1.5 text-xs text-rose-400 hover:text-rose-300"
+                              >
+                                <LucideIcon name="play" className="w-3.5 h-3.5" />
+                                {topicObj.lecture.title}
+                              </a>
+                            </div>
+
+                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                              {filteredSubPatterns.map((pat) => {
+                                const patDone = pat.problems.filter((prob) => patternSolved[`${topicObj.topic}::${pat.name}::${prob}`]).length;
+                                return (
+                                  <div key={pat.name} className="bg-zinc-900/50 border border-zinc-800 rounded-lg p-4 space-y-3">
+                                    <div className="flex items-start justify-between gap-2">
+                                      <div>
+                                        <h4 className="text-sm font-semibold text-indigo-300">{pat.name}</h4>
+                                        <p className="text-[11px] text-zinc-400 mt-0.5">{pat.clue}</p>
+                                      </div>
+                                      <span className="text-[11px] px-2 py-0.5 rounded bg-zinc-800 text-zinc-300 font-mono shrink-0">
+                                        {patDone}/{pat.problems.length}
+                                      </span>
+                                    </div>
+                                    <div className="space-y-1.5">
+                                      {pat.problems.map((prob) => {
+                                        const key = `${topicObj.topic}::${pat.name}::${prob}`;
+                                        const isDone = !!patternSolved[key];
+                                        const slug = prob.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+                                        return (
+                                          <div key={key} className="flex items-center justify-between gap-2 py-1.5 px-2 rounded hover:bg-zinc-800/60">
+                                            <button
+                                              onClick={() => togglePatternProblem(key)}
+                                              className="flex items-center gap-2 text-left flex-1 min-w-0"
+                                            >
+                                              <LucideIcon name={isDone ? 'check-circle-2' : 'circle'} className={`w-4 h-4 shrink-0 ${isDone ? 'text-emerald-400' : 'text-zinc-600'}`} />
+                                              <span className={`text-xs truncate ${isDone ? 'line-through text-zinc-500' : 'text-zinc-200'}`}>{prob}</span>
+                                            </button>
+                                            <a
+                                              href={`https://leetcode.com/problems/${slug}/`}
+                                              target="_blank"
+                                              rel="noreferrer"
+                                              className="text-zinc-500 hover:text-indigo-400 shrink-0"
+                                              title="Search / Solve on LeetCode"
+                                            >
+                                              <LucideIcon name="external-link" className="w-3.5 h-3.5" />
+                                            </a>
+                                          </div>
+                                        );
+                                      })}
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        );
+                      })}
+                  </div>
+                </div>
+              )}
+
               {activeTab === 'placement' && (
                 <div className="space-y-6">
                   <div>
